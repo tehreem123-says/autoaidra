@@ -1,0 +1,6 @@
+{
+  "name": "autoaidra-frontend",
+  "version": "2.0.0",
+  "private": true,
+  "description": "AutoAidra frontend-only static website. Open index.html directly in any browser - no backend or local server required."
+}

@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07215A">
+  <meta name="description" content="AutoAidra - vehicle services, roadside help, marketplace and car rentals.">
+  <title>AutoAidra | Vehicle Care, On Demand</title>
+  <link rel="icon" href="assets/logo-user.png">
+  <!-- Frontend-only static website: works by opening index.html directly (no backend/server required). -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-theme="light">
+
+  <!-- ============ AUTH / ONBOARDING ============ -->
+  <div class="auth-screen" id="authScreen" hidden>
+    <div class="auth-card">
+      <img class="auth-logo" src="assets/logo-user.png" alt="AutoAidra">
+
+      <section class="auth-step" id="authIntroStep">
+        <p class="brand-name">AutoAidra</p>
+        <h1>Welcome to AutoAidra</h1>
+        <p class="welcome-copy">Your vehicle companion for services, parts, cars and rentals. One account, multiple automotive possibilities.</p>
+        <div class="auth-features welcome-features">
+          <div><span class="feature-icon"><svg class="icon" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"/></svg></span><div><b>Book trusted services</b><small>Verified workshops for repairs, servicing and roadside help.</small></div></div>
+          <div><span class="feature-icon"><svg class="icon" viewBox="0 0 24 24"><path d="M16 10a4 4 0 0 1-8 0"/><path d="M3.103 6.034h17.794"/><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/></svg></span><div><b>Buy and sell</b><small>Spare parts, used cars and rentals in one place.</small></div></div>
+          <div><span class="feature-icon"><svg class="icon" viewBox="0 0 24 24"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></svg></span><div><b>One wallet</b><small>Pay for everything from your AutoAidra wallet.</small></div></div>
+        </div>
+        <button class="btn btn-primary full welcome-primary" id="authGetStarted" type="button"><span>Get started</span><svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button>
+        <button class="btn btn-soft full welcome-text" id="authExisting" type="button"><svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg><span>I already have an account</span></button>
+        <p class="auth-foot welcome-note"><svg class="icon" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><span>Secure sign-in with your Gmail and password</span></p>
+      </section>
+
+      <section class="auth-step" id="authEmailStep" hidden>
+        <p class="eyebrow">YOUR AUTOAIDRA ACCOUNT</p>
+        <h1>Welcome back</h1>
+        <p class="muted center">Enter your Gmail address and password to log in.</p>
+        <form id="authEmailForm" class="auth-form" novalidate>
+          <label>Gmail address<input id="authEmail" type="email" inputmode="email" autocomplete="username" placeholder="you@gmail.com" required></label>
+          <label>Password<input id="authPassword" type="password" autocomplete="current-password" placeholder="Enter password" required></label>
+          <button class="btn btn-primary full" type="submit" id="authSubmitBtn">Log in</button>
+        </form>
+        <button class="link-button" id="authSwitchMode" type="button">New here? Sign up</button>
+        <button class="link-button" id="authBackToIntro" type="button">Back</button>
+        <p class="auth-foot" id="authEmailFoot">No OTP, no verification link.</p>
+        <div class="notice" style="margin-top:12px;font-size:12px;text-align:left">
+          <b>Demo accounts (saved on this device)</b>
+          <p style="margin:4px 0">Admin: <b>tehreemramzan14@gmail.com</b> / <b>admin1234</b></p>
+          <p style="margin:4px 0">Mechanic: <b>ahmed.motors@gmail.com</b> / <b>mechanic123</b></p>
+          <div class="button-row" style="margin-top:6px">
+            <button type="button" class="btn btn-soft" data-demo-fill="tehreemramzan14@gmail.com|admin1234">Use Admin login</button>
+            <button type="button" class="btn btn-soft" data-demo-fill="ahmed.motors@gmail.com|mechanic123">Use Mechanic login</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="auth-step" id="authSignupStep" hidden>
+        <p class="eyebrow">CREATE YOUR ACCOUNT</p>
+        <h1>Sign up</h1>
+        <p class="muted center">Create your AutoAidra account with Gmail and a password.</p>
+        <form id="authSignupForm" class="auth-form" novalidate>
+          <label>Full name<input id="authSignupName" type="text" autocomplete="name" placeholder="Your full name" required></label>
+          <label>Gmail address<input id="authSignupEmail" type="email" inputmode="email" autocomplete="username" placeholder="you@gmail.com" required></label>
+          <label>Password<input id="authSignupPassword" type="password" autocomplete="new-password" placeholder="At least 6 characters" required></label>
+          <label>Confirm password<input id="authSignupConfirm" type="password" autocomplete="new-password" placeholder="Re-enter your password" required></label>
+          <button class="btn btn-primary full" type="submit" id="authSignupBtn">Create Account</button>
+        </form>
+        <button class="link-button" id="authSignupLogin" type="button">Already have an account? Log in</button>
+        <button class="link-button" id="authSignupBack" type="button">Back</button>
+        <p class="auth-foot">No OTP, no email verification.</p>
+      </section>
+
+      <section class="auth-step" id="authAccountTypeStep" hidden>
+        <p class="eyebrow">ACCOUNT SETUP</p>
+        <h1>How will you use AutoAidra?</h1>
+        <p class="muted center">Choose one to set up your workspace.</p>
+        <div class="auth-choices">
+          <button type="button" class="auth-choice" data-account-type="customer"><b>I Want a Service</b><small>Find services, roadside help, parts and rentals.</small></button>
+          <button type="button" class="auth-choice" data-account-type="provider"><b>I Am a Mechanic</b><small>Accept booking requests and offer repair services.</small></button>
+          <button type="button" class="auth-choice" data-account-type="seller"><b>I Am a Seller</b><small>List cars or car parts in the marketplace.</small></button>
+        </div>
+      </section>
+
+      <p class="auth-message" id="authMessage" role="status" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <!-- ============ APP SHELL ============ -->
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="header-inner">
+        <a class="brand" href="#" data-page="home" aria-label="AutoAidra home">
+          <img class="brand-logo" src="assets/logo-user.png" alt="AutoAidra logo">
+          <span class="brand-name">AutoAidra</span>
+        </a>
+        <span class="header-title" id="currentSection">Home</span>
+        <button class="icon-button mobile-menu-btn" id="mobileMenuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="headerActions">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <div class="header-actions" id="headerActions">
+          <button class="wallet-chip" id="fixedWallet" data-page="wallet" title="AutoAidra Wallet">
+            <svg class="icon icon-white" viewBox="0 0 24 24"><path d="M3 7h15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/><path d="M16 13h3"/></svg>
+            <span id="fixedWalletBalance">Rs. —</span>
+          </button>
+          <button class="icon-button" id="themeToggle" aria-label="Toggle light and dark appearance" title="Light / Dark">
+            <svg class="icon sun-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+            <svg class="icon moon-icon" viewBox="0 0 24 24"><path d="M20 15.5A8.5 8.5 0 0 1 8.5 4 8.5 8.5 0 1 0 20 15.5Z"/></svg>
+          </button>
+          <button class="lang-chip" id="languageToggle" aria-label="Switch language" title="English / اردو">English</button>
+          <button class="icon-button" id="notificationsButton" aria-label="Notifications">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <!-- HOME -->
+      <section class="page active" id="page-home">
+        <div class="hero-card">
+          <div class="hero-top">
+            <img class="hero-logo" src="assets/logo-user.png" alt="AutoAidra">
+            <div class="hero-identity">
+              <p class="hero-greeting" id="greetingText">Good morning, there 👋</p>
+              <p class="hero-subtitle" data-i18n="home.subtitle">Your vehicle care starts here</p>
+            </div>
+            <button class="hero-lang" id="heroLangToggle" type="button">اردو</button>
+          </div>
+          <h1 data-i18n="home.title">What does your vehicle need today?</h1>
+          <p class="hero-copy" data-i18n="home.titleSub">Verified workshops, mobile mechanics and roadside help — all in one place.</p>
+          <button class="hero-emergency" data-page="emergency" type="button">
+            <span class="hero-emergency-icon"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="m5.6 5.6 3.9 3.9M18.4 5.6l-3.9 3.9M5.6 18.4l3.9-3.9M18.4 18.4l-3.9-3.9"/></svg></span>
+            <span class="hero-emergency-text"><b data-i18n="home.emergency">Emergency Assistance</b><small data-i18n="home.emergencySub">Stuck on the road? Get help fast</small></span>
+            <svg class="icon chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
+          </button>
+          <button class="hero-assistant" data-page="assistant" type="button">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M18 6l-2 2M8 16l-2 2"/></svg>
+            <span data-i18n="home.assistant">Describe a problem, get instant guidance</span>
+            <svg class="icon chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
+          </button>
+        </div>
+
+        <div class="section">
+          <div class="section-head"><h2 data-i18n="home.mainServices">Popular services</h2></div>
+          <div class="main-services">
+            <button class="service-card" data-page="booking" data-service="repair" type="button">
+              <span class="service-icon"><svg class="icon icon-white" viewBox="0 0 24 24"><path d="M14.7 6.3a5 5 0 0 0-6.4 6.4L3 18l3 3 5.3-5.3a5 5 0 0 0 6.4-6.4l-3 3-3-3 3-3Z"/></svg></span>
+              <b data-i18n="service.repair">Car Repair &amp; Maintenance</b>
+              <small data-i18n="service.repairSub">Workshops, mechanics and routine care</small>
+            </button>
+            <button class="service-card" data-page="emergency" data-service="roadside" type="button">
+              <span class="service-icon"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16h.01"/></svg></span>
+              <b data-i18n="service.roadside">Roadside Assistance</b>
+              <small data-i18n="service.roadsideSub">Towing, battery, fuel and breakdown help</small>
+            </button>
+            <button class="service-card" data-page="marketplace" type="button">
+              <span class="service-icon"><svg class="icon icon-white" viewBox="0 0 24 24"><path d="M6 8V6a6 6 0 1 1 12 0v2"/><path d="M3 8h18l-1 13H4L3 8Z"/></svg></span>
+              <b data-i18n="service.market">Buy &amp; Sell</b>
+              <small data-i18n="service.marketSub">Vehicles, parts and accessories</small>
+            </button>
+            <button class="service-card" data-page="rentals" type="button">
+              <span class="service-icon"><svg class="icon" viewBox="0 0 24 24"><path d="M5 16v2M19 16v2M3 16h18v-3l-2-5H5L3 13v3Z"/><path d="M7 13h.01M17 13h.01"/></svg></span>
+              <b data-i18n="service.rent">Rent a Car</b>
+              <small data-i18n="service.rentSub">Regular rentals and Baraat packages</small>
+            </button>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-head">
+            <h2 data-i18n="home.vehicles">My Vehicles</h2>
+            <button class="text-link" id="addHomeVehicle" type="button">＋ <span data-i18n="home.addVehicle">Add vehicle</span></button>
+          </div>
+          <div class="vehicle-list" id="homeVehicleList"><div class="empty-state compact"><p data-i18n="empty.noVehicles">No vehicles saved yet.</p></div></div>
+        </div>
+
+        <div class="section">
+          <div class="section-head">
+            <h2 data-i18n="home.nearby">Nearby Providers</h2>
+            <button class="text-link" data-page="services" type="button"><span data-i18n="home.seeAll">See all</span> →</button>
+          </div>
+          <div id="nearbyProviders"><div class="notice" data-i18n="loading.providers">Loading provider records…</div></div>
+        </div>
+
+        <div class="section">
+          <div class="section-head"><h2 data-i18n="home.quick">Manage your activity</h2></div>
+          <div class="quick-grid">
+            <button class="quick-card" data-page="mybookings" type="button"><span class="quick-icon"><svg class="icon" viewBox="0 0 24 24"><path d="M9 11l2 2 4-4"/><rect x="3" y="5" width="18" height="16" rx="2"/></svg></span><span data-i18n="nav.bookings">Bookings</span></button>
+            <button class="quick-card" data-page="rentals" type="button"><span class="quick-icon"><svg class="icon" viewBox="0 0 24 24"><path d="M5 16v2M19 16v2M3 16h18v-3l-2-5H5L3 13v3Z"/></svg></span><span data-i18n="nav.rentals">Rentals</span></button>
+            <button class="quick-card" data-page="orders" type="button"><span class="quick-icon"><svg class="icon" viewBox="0 0 24 24"><path d="M3 7h18v13H3z"/><path d="M16 3v4M8 3v4"/></svg></span><span data-i18n="nav.orders">Orders</span></button>
+            <button class="quick-card" data-page="messages" type="button"><span class="quick-icon"><svg class="icon" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H7l-4 3v-7a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8Z"/></svg></span><span data-i18n="nav.messages">Messages</span></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SERVICES -->
+      <section class="page" id="page-services">
+        <div class="page-heading"><div><p class="eyebrow">AUTOAIDRA SERVICES</p><h1 data-i18n="services.title">Find the help your vehicle needs</h1><p class="muted" data-i18n="services.subtitle">Search, explore and book the right service.</p></div></div>
+        <button class="roadside-highlight" data-page="emergency" type="button">
+          <span class="service-icon"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="m5.6 5.6 3.9 3.9M18.4 5.6l-3.9 3.9M5.6 18.4l3.9-3.9M18.4 18.4l-3.9-3.9"/></svg></span>
+          <span><b data-i18n="service.roadsideEmergency">Roadside Emergency Assistance</b><small data-i18n="service.roadsideSub">Towing, battery, fuel and breakdown help</small></span>
+          <span class="text-link" data-i18n="common.getHelp">Get help now →</span>
+        </button>
+        <div class="search-strip">
+          <input id="serviceSearch" type="search" placeholder="Search services..." aria-label="Search services">
+          <select id="serviceCategory" aria-label="Service category">
+            <option value="all">All categories</option>
+            <option value="Repair">Repair</option>
+            <option value="Maintenance">Maintenance</option>
+            <option value="Emergency">Emergency &amp; Roadside</option>
+            <option value="Detailing">Detailing</option>
+            <option value="Diagnostics">Diagnostics &amp; Inspection</option>
+            <option value="Customization">Customisation</option>
+          </select>
+          <button class="btn btn-primary" id="searchServices" type="button" data-i18n="common.search">Search</button>
+        </div>
+        <div class="service-catalog" id="allServices"></div>
+        <div class="section">
+          <div class="section-head"><h2 data-i18n="home.nearby">Nearby Providers</h2></div>
+          <div id="servicesProviders"><div class="notice" data-i18n="loading.providers">Loading provider records…</div></div>
+        </div>
+      </section>
+
+      <!-- BOOK A SERVICE -->
+      <section class="page" id="page-booking">
+        <div class="page-heading"><div><p class="eyebrow">BOOK A SERVICE</p><h1 data-i18n="booking.title">Book a mechanic</h1><p class="muted">Select a mechanic, describe the problem, send a request, then pay the 2% AutoAidra booking fee after acceptance.</p></div></div>
+        <div class="card">
+          <h3>Mechanic booking request</h3>
+          <form id="bookingForm" class="form-grid" novalidate>
+            <label class="full">Select mechanic<select id="bookingMechanic"><option value="">Loading mechanics…</option></select></label>
+            <label class="full">Vehicle problem / service needed<textarea id="bookingProblem" rows="3" required placeholder="Describe the issue (e.g. engine noise, brake problem)"></textarea></label>
+            <label>Estimated repair amount (Rs.)<input id="bookingAmount" type="number" min="0" step="0.01" placeholder="e.g. 5000"></label>
+            <label>AutoAidra booking fee (2%)<input id="bookingFeePreview" readonly placeholder="Calculated from amount"></label>
+            <div class="notice full" id="bookingMechanicInfo">Choose a mechanic to see available repair payment methods (Cash, JazzCash, Easypaisa, Bank Transfer).</div>
+            <button class="btn btn-primary full" type="submit">Send booking request</button>
+          </form>
+          <p class="auth-message" id="bookingMessage" role="status"></p>
+        </div>
+        <div class="card">
+          <div class="section-head" style="margin-bottom:8px"><h3>My booking requests</h3><button class="text-link" id="refreshBookingsBtn" type="button">Refresh</button></div>
+          <div id="bookingList" class="admin-list"></div>
+        </div>
+      </section>
+
+      <!-- EMERGENCY -->
+      <section class="page" id="page-emergency">
+        <div class="page-heading"><div><p class="eyebrow">24/7 ROAD SUPPORT</p><h1>Emergency roadside assistance</h1><p class="muted">Choose the issue and share where your vehicle needs help.</p></div></div>
+        <div class="card emergency-card">
+          <div><span class="big-icon"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="m5.6 5.6 3.9 3.9M18.4 5.6l-3.9 3.9M5.6 18.4l3.9-3.9M18.4 18.4l-3.9-3.9"/></svg></span><h2>Stranded on the road</h2><p class="muted">Submit a request for nearby assistance. Provider availability and response time must be confirmed by the service team.</p></div>
+          <form id="emergencyForm" class="form-grid" novalidate>
+            <label>What happened<select required><option value="">Select issue</option><option>Battery problem</option><option>Flat tyre</option><option>Out of fuel</option><option>Engine breakdown</option><option>Accident / towing</option><option>Other</option></select></label>
+            <label>Phone number<input required type="tel" placeholder="03XX XXXXXXX"></label>
+            <label class="full">Your current location<input required placeholder="Enter pickup location"></label>
+            <label class="full">Additional details<textarea rows="3" placeholder="Describe your situation"></textarea></label>
+            <button class="btn btn-danger full" type="submit">Send assistance request</button>
+          </form>
+          <p class="auth-message" id="emergencyMessage" role="status"></p>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <h3>Your saved roadside requests (this device)</h3>
+          <div id="emergencyRequestsList" class="admin-list"></div>
+        </div>
+      </section>
+
+      <!-- AI ASSISTANT -->
+      <section class="page" id="page-assistant">
+        <div class="page-heading"><div><p class="eyebrow">AI ASSISTANCE</p><h1>AI Vehicle Assistant</h1><p class="muted">Describe it. Understand it. Fix it.</p></div></div>
+        <div class="card form-card">
+          <form id="aiForm" class="form-grid" novalidate>
+            <label>Vehicle<select id="aiVehicleSelect"><option value="">Select a saved vehicle</option></select></label>
+            <label>Vehicle type<select id="aiVehicleType"><option value="car">Car</option><option value="bike">Bike</option></select></label>
+            <label>Make &amp; model<input id="aiVehicleModel" placeholder="e.g. Toyota Corolla"></label>
+            <label>Location<input id="aiLocation" placeholder="City or current area"></label>
+            <label class="full">Describe the problem<textarea id="aiProblem" rows="4" placeholder="e.g. My car is vibrating when I accelerate above 60 km/h" required></textarea></label>
+            <button class="btn btn-primary full" type="submit">Get guidance</button>
+          </form>
+          <div class="notice full hidden" id="aiResult" hidden style="margin-top:14px"></div>
+        </div>
+      </section>
+
+      <!-- BUY & SELL -->
+      <section class="page" id="page-marketplace">
+        <div class="page-heading"><div><p class="eyebrow">AUTO MARKETPLACE</p><h1 data-i18n="market.title">Buy &amp; Sell</h1><p class="muted">Vehicles, vehicle parts, accessories and automotive products.</p></div><button class="btn btn-primary" id="openListing" type="button">+ <span data-i18n="market.sell">Sell</span></button></div>
+        <div class="card">
+          <h3>Create listing</h3>
+          <form id="listingForm" class="form-grid" novalidate>
+            <label>Listing type<select id="listingType"><option value="car">Car</option><option value="part">Car Part</option></select></label>
+            <label>Title<input id="listingTitle" required placeholder="e.g. Honda Civic 2018 / Brake pads"></label>
+            <label>Price (Rs.)<input id="listingPrice" type="number" min="1" step="0.01" required placeholder="Enter price"></label>
+            <label>Listing fee<input id="listingFeePreview" readonly placeholder="Calculated automatically"></label>
+            <label class="full">Description<textarea id="listingDescription" rows="3" placeholder="Condition, details, location, etc."></textarea></label>
+            <div class="full form-grid" id="listingCarFields">
+              <label>Make<input id="listingMake" placeholder="e.g. Honda"></label>
+              <label>Model<input id="listingModel" placeholder="e.g. Civic"></label>
+              <label>Manufacturing year<input id="listingYear" inputmode="numeric" maxlength="4" placeholder="e.g. 2018"></label>
+              <label>Condition<select id="listingCondition"><option value="">Select condition</option><option>New</option><option>Used / second-hand</option><option>Salvage / needs repair</option></select></label>
+              <label>Registration number / number plate<input id="listingPlate" placeholder="e.g. LEA-1234"></label>
+              <label>Registration province<select id="listingProvince"><option value="">Select province</option><option>Punjab</option><option>Sindh</option><option>Khyber Pakhtunkhwa</option><option>Balochistan</option><option>Islamabad Capital Territory</option><option>Gilgit-Baltistan</option><option>Azad Kashmir</option></select></label>
+              <label>Registration area<input id="listingArea" placeholder="e.g. Lahore"></label>
+              <label class="full">Defects or faults<textarea id="listingDefects" rows="2" placeholder="Describe any defects or faults"></textarea></label>
+            </div>
+            <div class="full form-grid hidden" id="listingPartFields">
+              <label>Condition<select id="listingPartCondition"><option value="">Select condition</option><option>New</option><option>Used / second-hand</option></select></label>
+              <label>City<input id="listingPartCity" placeholder="e.g. Lahore"></label>
+              <label class="full">Vehicle compatibility<input id="listingCompatibility" placeholder="e.g. Toyota Corolla 2018-2022"></label>
+            </div>
+            <label class="full">Images (optional)<input id="listingImages" type="file" accept="image/*" multiple></label>
+            <div class="notice full" id="listingFeeNotice">Listing fee: Rs. 500 fixed for Car, 3% of the listed price for Car Part. You will confirm payment before publishing.</div>
+            <button class="btn btn-primary full" type="submit">Continue to payment</button>
+          </form>
+          <p class="auth-message" id="listingMessage" role="status"></p>
+        </div>
+        <div class="card">
+          <div class="section-head" style="margin-bottom:8px"><h3>Browse active listings</h3><button class="text-link" id="refreshPublicListingsBtn" type="button">Refresh</button></div>
+          <div class="search-strip" style="margin-bottom:12px">
+            <input id="marketplaceSearch" type="search" placeholder="Search cars or parts..." aria-label="Search listings">
+            <select id="marketplaceFilter" aria-label="Listing category"><option value="all">All listings</option><option value="car">Cars</option><option value="part">Car Parts</option></select>
+          </div>
+          <div id="marketplaceBrowseList" class="admin-list"></div>
+        </div>
+        <div class="card">
+          <div class="section-head" style="margin-bottom:8px"><h3>My ads</h3><button class="text-link" id="refreshMyAdsBtn" type="button">Refresh</button></div>
+          <div class="tabs" style="margin-bottom:10px">
+            <button class="tab active" type="button" data-myads-tab="active">Active</button>
+            <button class="tab" type="button" data-myads-tab="pending">Pending</button>
+            <button class="tab" type="button" data-myads-tab="expired">Expired</button>
+          </div>
+          <div id="myAdsList" class="admin-list"></div>
+        </div>
+      </section>
+
+      <!-- RENT A CAR -->
+      <section class="page" id="page-rentals">
+        <div class="page-heading"><div><p class="eyebrow">AUTOAIDRA RENTALS</p><h1 data-i18n="service.rent">Rent a Car</h1><p class="muted">Regular rentals for everyday use or Baraat/wedding packages for special events.</p></div></div>
+        <div class="tabs" role="tablist">
+          <button class="tab active" data-rental-tab="regular" type="button" data-i18n="rent.regular">Regular Car Rentals</button>
+          <button class="tab" data-rental-tab="baraat" type="button" data-i18n="rent.baraat">Baraat Packages</button>
+        </div>
+        <div class="rental-panel" id="rental-panel-regular">
+          <div class="notice"><b>Regular rentals</b><p>Choose a car, select dates, and submit a rental request. (Frontend demo — data is saved on this device.)</p></div>
+          <div class="card"><h3>Available cars</h3><div id="regularCarsList" class="admin-list"></div></div>
+          <div class="card">
+            <h3>Regular rental booking</h3>
+            <form id="regularRentalForm" class="form-grid" novalidate>
+              <label class="full">Select car<select id="rentalCarSelect"><option value="">Loading vehicles…</option></select></label>
+              <label>Pickup date<input id="rentalPickupDate" type="date" required></label>
+              <label>Return date<input id="rentalReturnDate" type="date" required></label>
+              <label>Duration (days)<input id="rentalDuration" readonly placeholder="Calculated from dates"></label>
+              <label>Estimated price (Rs.)<input id="rentalPricePreview" readonly placeholder="Calculated from daily rate"></label>
+              <button class="btn btn-primary full" type="submit">Request rental booking</button>
+            </form>
+            <p class="auth-message" id="regularRentalMessage" role="status"></p>
+          </div>
+        </div>
+        <div class="rental-panel hidden" id="rental-panel-baraat">
+          <div class="notice"><b>Baraat / wedding packages</b><p>Choose a package and submit a quote request. (Frontend demo — data is saved on this device.)</p></div>
+          <div class="card"><h3>Baraat packages</h3><div id="baraatPackagesList" class="admin-list"></div></div>
+          <div class="card">
+            <h3>Baraat package request</h3>
+            <form id="baraatRentalForm" class="form-grid" novalidate>
+              <label class="full">Select package<select id="baraatPackageSelect"><option value="">Loading packages…</option></select></label>
+              <label>Event date<input id="baraatEventDate" type="date" required></label>
+              <label class="full">Event location / route<input id="baraatLocation" placeholder="City and venue"></label>
+              <button class="btn btn-primary full" type="submit">Request package quote</button>
+            </form>
+            <p class="auth-message" id="baraatRentalMessage" role="status"></p>
+          </div>
+        </div>
+        <div class="card">
+          <div class="section-head" style="margin-bottom:8px"><h3>My rental bookings</h3><button class="text-link" id="refreshRentalsBtn" type="button">Refresh</button></div>
+          <div id="myRentalsList" class="admin-list"></div>
+        </div>
+      </section>
+
+      <!-- MESSAGES -->
+      <section class="page" id="page-messages">
+        <div class="page-heading"><div><p class="eyebrow">COMMUNICATION</p><h1 data-i18n="nav.messages">Messages</h1><p class="muted">Text and voice messages between customers, providers and marketplace sellers.</p></div></div>
+        <div class="notice"><b>Messages (demo)</b><p>Send a message below — it will be saved on this device in this frontend demo.</p></div>
+        <div class="card"><div id="messageList" class="admin-list"><div class="empty-state compact">No messages yet.</div></div></div>
+        <div class="card composer">
+          <form id="messageForm" class="inline-form" novalidate><label>Write a message<input id="messageInput" placeholder="Write a message..."></label><button class="btn btn-primary" type="submit" data-i18n="common.send">Send</button></form>
+          <button class="btn btn-soft" id="voiceMessageButton" type="button"><svg class="icon" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg> Record voice message</button>
+          <p class="muted small">Frontend demo: messages are stored locally on this device.</p>
+        </div>
+      </section>
+
+      <!-- MY BOOKINGS -->
+      <section class="page" id="page-mybookings">
+        <div class="page-heading"><div><p class="eyebrow">YOUR ACTIVITY</p><h1 data-i18n="page.mybookings">My Bookings</h1><p class="muted">Track service requests, mechanic acceptance, fees and payment status.</p></div><button class="btn btn-soft" id="refreshBookingsBtn2" type="button">Refresh</button></div>
+        <div class="card"><div id="myBookingsList" class="admin-list"></div></div>
+      </section>
+
+      <!-- MY ORDERS -->
+      <section class="page" id="page-orders">
+        <div class="page-heading"><div><p class="eyebrow">YOUR ACTIVITY</p><h1 data-i18n="nav.orders">My Orders</h1><p class="muted">Your service bookings and marketplace listings.</p></div><button class="btn btn-soft" id="refreshOrdersBtn" type="button">Refresh</button></div>
+        <div class="notice"><b>Your activity</b><p>Service requests and marketplace listings you created are shown below. (Saved on this device in this demo.)</p></div>
+        <div class="card"><h3>Service orders</h3><div id="ordersBookingsList" class="admin-list"></div></div>
+        <div class="card"><h3>Marketplace listings</h3><div id="ordersAdsList" class="admin-list"></div></div>
+      </section>
+
+      <!-- WALLET -->
+      <section class="page" id="page-wallet">
+        <div class="page-heading"><div><p class="eyebrow">PAYMENTS</p><h1>AutoAidra Wallet</h1><p class="muted">Current balance, add money, payment history, deductions and refunds.</p></div></div>
+        <div class="wallet-card"><p>Available balance</p><h2 id="walletBalance">Rs. —</h2><button class="btn btn-primary" id="openAddMoneyBtn" type="button" style="margin-top:12px">Add Money</button></div>
+        <div class="card">
+          <h3>Add money</h3>
+          <form id="walletTopupForm" class="inline-form" novalidate>
+            <label>Amount<input id="topupAmount" type="number" min="1" placeholder="e.g. 2000"></label>
+            <button class="btn btn-primary" type="submit">Add Money</button>
+          </form>
+          <p class="muted" id="walletNotice" style="margin-top:8px">Frontend demo: enter an amount and confirm to add demo money to your wallet (no real payment).</p>
+          <p class="auth-message" id="walletPaymentMessage" role="status"></p>
+        </div>
+        <div class="card"><h3>Payment history</h3><p class="muted" style="margin-bottom:8px">Top-ups, deductions and refunds.</p><div class="transaction-list" id="walletTransactions"></div></div>
+      </section>
+
+      <!-- PROFILE -->
+      <section class="page" id="page-profile">
+        <div class="page-heading"><div><p class="eyebrow">YOUR ACCOUNT</p><h1 data-i18n="nav.profile">My Profile</h1><p class="muted">Manage personal details, saved places, notifications, language and appearance.</p></div></div>
+        <div class="profile-layout">
+          <div class="card profile-card">
+            <div class="profile-cover"></div>
+            <img class="profile-avatar" src="assets/logo-user.png" alt="AutoAidra logo" id="profileAvatarImg">
+            <h2 id="profileName">—</h2>
+            <p class="muted" id="profileRole">AutoAidra member</p>
+            <span class="status success" id="profileStatus">Account active</span>
+            <form id="profileForm" class="form-grid profile-form" novalidate>
+              <label>Full name<input id="profileFullName" required></label>
+              <label>Email address<input id="profileEmail" type="email" readonly></label>
+              <button class="btn btn-primary full" type="submit" data-i18n="common.save">Save name</button>
+            </form>
+            <p class="notice">You can update your name here. Email is your login ID.</p>
+          </div>
+
+          <div class="card">
+            <h3>Personal information</h3>
+            <form id="profileExtrasForm" class="form-grid" novalidate>
+              <label>City<input id="profileCity" placeholder="Your city"></label>
+              <label>Profile picture URL<input id="profilePicture" type="url" placeholder="https://..."></label>
+              <label>Saved place<select id="profileAddressType"><option>Home</option><option>Work</option><option>Other</option></select></label>
+              <label>Saved address<input id="profileAddress" placeholder="Full address"></label>
+              <label>Emergency contact name<input id="profileEmergencyName" placeholder="Full name"></label>
+              <label>Emergency contact number<input id="profileEmergencyPhone" type="tel" placeholder="03XX XXXXXXX"></label>
+              <button class="btn btn-soft full" type="submit">Save details</button>
+            </form>
+            <p class="notice" id="profileExtrasNotice">Saved on this device only.</p>
+            <hr>
+            <h3>Notifications</h3>
+            <form id="notificationForm" class="notify-grid">
+              <label><input type="checkbox" id="notifyPush" checked> Push notifications</label>
+              <label><input type="checkbox" id="notifyEmail" checked> Email updates</label>
+              <label><input type="checkbox" id="notifySms"> SMS alerts</label>
+              <label><input type="checkbox" id="notifyPayments" checked> Wallet top-ups &amp; deductions</label>
+              <label><input type="checkbox" id="notifyBookings" checked> Booking &amp; account updates</label>
+            </form>
+            <p class="notice" id="notificationNotice">Preferences are saved on this device only.</p>
+            <hr>
+            <h3>Language &amp; appearance</h3>
+            <div class="form-grid">
+              <label>Language<select id="languageSelect"><option value="en">English</option><option value="ur">اردو</option></select></label>
+              <label>Appearance<select id="themeSelect"><option value="light">Light mode</option><option value="dark">Dark mode</option></select></label>
+            </div>
+          </div>
+
+          <div class="card" id="vehicleSection">
+            <h3>My vehicles</h3><p class="muted small">Vehicles are stored on your AutoAidra account.</p>
+            <div class="vehicle-list" id="vehicleList"><div class="empty-state compact"><p data-i18n="empty.noVehicles">No vehicles saved yet.</p></div></div>
+            <button class="btn btn-soft" id="addVehicle" type="button">＋ Add a vehicle</button>
+            <form id="profileVehicleForm" class="form-grid hidden" novalidate>
+              <label>Type<select id="profileVehicleType"><option value="car">Car</option><option value="bike">Bike</option></select></label>
+              <label>Make or name<input id="profileVehicleMake" placeholder="e.g. Toyota" required></label>
+              <label>Model<input id="profileVehicleModel" placeholder="e.g. Corolla" required></label>
+              <label>Year <small>Optional</small><input id="profileVehicleYear" inputmode="numeric" maxlength="4" placeholder="e.g. 2022"></label>
+              <button class="btn btn-primary full" type="submit">Save vehicle</button>
+              <button class="btn btn-soft full" type="button" id="cancelVehicle">Cancel</button>
+            </form>
+            <hr>
+            <h3>Account capabilities</h3>
+            <div class="capability"><span><b>Customer</b><small>Browse, book and buy products</small></span><span class="status success">Active</span></div>
+            <div class="capability"><span><b>Service Provider</b><small>Create a digital workshop</small></span><button class="text-link" data-page="provider" type="button">Set up →</button></div>
+            <div class="capability"><span><b>Marketplace Seller</b><small>Create a digital shop</small></span><button class="text-link" data-page="seller" type="button">Open →</button></div>
+            <div class="capability hidden" id="adminCapability"><span><b>Admin Dashboard</b><small>Finance, marketplace and staff oversight</small></span><button class="text-link" data-page="admin" type="button">Open →</button></div>
+            <hr>
+            <button class="text-link" id="logoutDemo" type="button">Sign out</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- PROVIDER -->
+      <section class="page" id="page-provider">
+        <div class="page-heading"><div><p class="eyebrow">OPTIONAL ROLE ACTIVATION</p><h1>Service Provider Workspace</h1><p class="muted">Submit your business for AutoAidra review using your existing account.</p></div><span class="status pending" id="providerStatus">Not submitted</span></div>
+        <form class="card form-card form-grid" id="providerForm" novalidate>
+          <h3 class="full">Business details</h3>
+          <label>Full name<input id="providerFullName" required placeholder="Owner name"></label>
+          <label>Gmail / email address<input id="providerEmail" type="email" readonly placeholder="From your signed-in account"></label>
+          <label>Business / shop name<input id="providerBusinessName" required placeholder="Your workshop name"></label>
+          <label>Contact number<input id="providerContactNumber" type="tel" required placeholder="03XX XXXXXXX"></label>
+          <label>City<input id="providerCity" required placeholder="City"></label>
+          <label>Area<input id="providerArea" required placeholder="Area / locality"></label>
+          <label class="full">Full business location / address<input id="providerLocation" required placeholder="Street, landmark, full address"></label>
+          <label class="full">Tagline<input id="providerTagline" placeholder="e.g. Brakes and every part work"></label>
+          <label>Working hours<input id="providerWorkingHours" placeholder="e.g. Mon–Sat, 9am–6pm"></label>
+          <label>Availability<select id="providerAvailability"><option>Available</option><option>Busy</option><option>By appointment</option></select></label>
+          <label>Service categories<input id="providerServiceCategories" required value="Repairs, servicing"></label>
+          <label>Vehicle categories<input id="providerVehicleCategories" required value="Cars, bikes"></label>
+          <label>Service charges (Rs.)<input id="providerServiceCharges" type="number" min="0" required value="0"></label>
+          <label>Checking charges (Rs.)<input id="providerCheckingCharges" type="number" min="0" required value="0"></label>
+          <label>Travel charges (Rs.)<input id="providerTravelCharges" type="number" min="0" required value="0"></label>
+          <label class="full">Business description<textarea id="providerDescription" rows="4" minlength="20" required placeholder="Describe your business and how it operates"></textarea></label>
+          <label class="full">Business / shop logo<input id="providerLogo" type="file" accept="image/*"></label>
+          <p class="notice full">Your application is saved and can be reviewed in the Admin dashboard (demo).</p>
+          <button class="btn btn-primary full" type="submit">Submit for review</button>
+        </form>
+        <p class="notice" id="providerMessage" role="status">Submitting does not activate your provider account. Admin approval is required.</p>
+        <div class="card" id="providerBookingsCard">
+          <h3>Incoming mechanic bookings</h3>
+          <p class="muted">Review customer requests and accept jobs. After acceptance, the customer confirms the 2% AutoAidra booking fee.</p>
+          <div id="providerBookingList" class="admin-list"></div>
+        </div>
+        <div class="card hidden" id="adminPanel"><h3>Provider applications (admin)</h3><div id="adminApplications"></div></div>
+      </section>
+
+      <!-- SELLER -->
+      <section class="page" id="page-seller">
+        <div class="page-heading"><div><p class="eyebrow">SELLER DASHBOARD</p><h1 data-i18n="page.seller">Seller dashboard</h1><p class="muted">Manage active, pending and expired ads. Rerun expired ads after paying the 3% rerun fee.</p></div><button class="btn btn-primary" id="sellerNewListingBtn" type="button">New listing</button></div>
+        <div class="admin-kpi-grid" id="sellerKpis">
+          <div class="admin-kpi"><small>Active ads</small><b id="sellerActiveCount">0</b></div>
+          <div class="admin-kpi"><small>Pending ads</small><b id="sellerPendingCount">0</b></div>
+          <div class="admin-kpi"><small>Expired ads</small><b id="sellerExpiredCount">0</b></div>
+        </div>
+        <div class="card">
+          <div class="tabs" style="margin-bottom:10px">
+            <button class="tab active" type="button" data-seller-tab="active">Active</button>
+            <button class="tab" type="button" data-seller-tab="pending">Pending</button>
+            <button class="tab" type="button" data-seller-tab="expired">Expired</button>
+          </div>
+          <div id="sellerAdsList" class="admin-list"></div>
+        </div>
+      </section>
+
+      <!-- ADMIN DASHBOARD -->
+      <section class="page" id="page-admin">
+        <div class="page-heading">
+          <div><p class="eyebrow">ADMIN CONSOLE</p><h1>AutoAidra Admin Dashboard</h1><p class="muted">Manage users, fees, bookings and listings. (Frontend demo — data is saved on this device.)</p></div>
+          <button class="btn btn-soft" type="button" id="adminRefreshBtn">Refresh</button>
+        </div>
+
+        <div class="admin-layout">
+          <aside class="admin-sidebar" aria-label="Admin dashboard sections">
+            <button class="admin-tab active" data-admin-tab="overview" type="button"><svg class="icon icon-white" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Overview</span></button>
+            <p class="admin-group-label">Finance</p>
+            <button class="admin-tab" data-admin-tab="revenue" type="button"><svg class="icon icon-white" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg><span>Revenue</span></button>
+            <button class="admin-tab" data-admin-tab="transfers" type="button"><svg class="icon icon-white" viewBox="0 0 24 24"><path d="M3 7h15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/><path d="M16 13h3"/></svg><span>Bank Transfers</span></button>
+            <p class="admin-group-label">Operations</p>
+            <button class="admin-tab" data-admin-tab="wallet" type="button"><svg class="icon icon-white" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg><span>Wallet Management</span></button>
+            <button class="admin-tab" data-admin-tab="marketplace" type="button"><svg class="icon icon-white" viewBox="0 0 24 24"><path d="M3 9l1-4h16l1 4M3 9v10h18V9M9 19v-6h6v6"/></svg><span>Marketplace</span></button>
+            <button class="admin-tab" data-admin-tab="bookings" type="button"><svg class="icon icon-white" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M9 11l2 2 4-4"/></svg><span>Mechanic Bookings</span></button>
+            <p class="admin-group-label">Administration</p>
+            <button class="admin-tab" data-admin-tab="staff" type="button"><svg class="icon icon-white" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-5 6-5s6 1.7 6 5"/><path d="M17 11a3 3 0 1 0-1-5.8"/><path d="M18 15c2 .7 3 2.2 3 5"/></svg><span>Staff Management</span></button>
+            <button class="admin-tab" data-admin-tab="settings" type="button"><svg class="icon icon-white" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></svg><span>Settings</span></button>
+          </aside>
+
+          <div class="admin-content">
+            <div class="admin-panel active" id="adminView-overview">
+              <p class="eyebrow">OVERVIEW</p><h2 class="admin-panel-title">Business at a glance</h2>
+              <div class="admin-kpi-grid" id="adminOverviewStats"></div>
+              <div class="card admin-subcard"><h3>Quick access</h3><div class="admin-quick-row">
+                <button class="btn btn-primary" data-admin-tab="transfers" type="button">Finance → Bank Transfers</button>
+                <button class="btn btn-soft" data-admin-tab="wallet" type="button">Wallet Management</button>
+                <button class="btn btn-soft" data-admin-tab="marketplace" type="button">Review Ads</button>
+              </div></div>
+            </div>
+
+            <div class="admin-panel" id="adminView-wallet">
+              <p class="eyebrow">WALLET MANAGEMENT</p><h2 class="admin-panel-title">User balances &amp; adjustments</h2>
+              <div class="card admin-subcard">
+                <label class="admin-search-label">Search users by name or email<input id="adminWalletSearch" type="search" placeholder="e.g. tehreemramzan14@gmail.com"></label>
+                <div class="admin-user-list" id="adminWalletUsers"></div>
+              </div>
+              <div class="admin-chip-row" id="adminWalletTxFilters">
+                <button class="admin-chip active" data-wallet-tx-filter="all" type="button">All transactions</button>
+                <button class="admin-chip" data-wallet-tx-filter="topup" type="button">Top-ups</button>
+                <button class="admin-chip" data-wallet-tx-filter="deduction" type="button">Deductions</button>
+                <button class="admin-chip" data-wallet-tx-filter="refund" type="button">Refunds</button>
+              </div>
+              <div class="card admin-subcard" id="adminWalletDetailCard"><h3 id="adminWalletDetailTitle">Transaction details</h3><div id="adminWalletDetail"></div></div>
+              <div class="card admin-subcard"><h3>Adjustment request</h3>
+                <form id="adminAdjustmentForm" class="form-grid" novalidate>
+                  <label>User email<input id="adminAdjustEmail" type="email" required placeholder="User email"></label>
+                  <label>Amount (Rs.)<input id="adminAdjustAmount" type="number" step="0.01" required placeholder="Positive to credit, negative to deduct"></label>
+                  <label class="full">Reason<input id="adminAdjustReason" required placeholder="Reason for the adjustment"></label>
+                  <button class="btn btn-primary full" type="submit">Submit adjustment request</button>
+                </form>
+                <div id="adminAdjustmentsList" class="admin-list"></div>
+              </div>
+            </div>
+
+            <div class="admin-panel" id="adminView-revenue">
+              <p class="eyebrow">REVENUE</p><h2 class="admin-panel-title">Fees collected</h2>
+              <div class="admin-chip-row" id="adminRevenueRanges">
+                <button class="admin-chip active" data-revenue-range="today" type="button">Today</button>
+                <button class="admin-chip" data-revenue-range="week" type="button">Weekly</button>
+                <button class="admin-chip" data-revenue-range="month" type="button">Monthly</button>
+                <button class="admin-chip" data-revenue-range="all" type="button">All time</button>
+              </div>
+              <div class="admin-kpi-grid" id="adminRevenueStats"></div>
+              <div class="admin-kpi-grid" id="adminRevenuePeriods"></div>
+              <div class="card admin-subcard"><h3>Transaction fee details</h3><div id="adminRevenueList" class="admin-list"></div></div>
+            </div>
+
+            <div class="admin-panel" id="adminView-transfers">
+              <p class="eyebrow">FINANCE → BANK TRANSFERS</p><h2 class="admin-panel-title">Settlements</h2>
+              <div class="admin-kpi-grid" id="adminTransferStats"></div>
+              <div class="card admin-subcard" id="adminTransferAccountCard"></div>
+              <div class="card admin-subcard" id="adminTransferActionCard"></div>
+              <div class="card admin-subcard"><h3>Transfer history</h3><div id="adminTransferHistory" class="admin-list"></div></div>
+            </div>
+
+            <div class="admin-panel" id="adminView-marketplace">
+              <p class="eyebrow">MARKETPLACE</p><h2 class="admin-panel-title">Car &amp; part ads</h2>
+              <p class="muted admin-fee-note">Listing fees: <b>Rs. 500 fixed for Car</b>, <b>3% of listed price for Car Part</b> · Rerun fee: <b>3% of listed price</b> · Paid reruns shown per ad.</p>
+              <div class="admin-chip-row" id="adminAdFilters">
+                <button class="admin-chip active" data-ad-filter="all" type="button">All ads</button>
+                <button class="admin-chip" data-ad-filter="car" type="button">Car ads</button>
+                <button class="admin-chip" data-ad-filter="part" type="button">Part ads</button>
+              </div>
+              <div id="adminAdList" class="admin-list"></div>
+            </div>
+
+            <div class="admin-panel" id="adminView-bookings">
+              <p class="eyebrow">MECHANIC BOOKINGS</p><h2 class="admin-panel-title">Requests, fees &amp; refunds</h2>
+              <p class="muted admin-fee-note">AutoAidra booking fee: <b>2%</b> of the booking amount.</p>
+              <div id="adminBookingList" class="admin-list"></div>
+            </div>
+
+            <div class="admin-panel" id="adminView-staff">
+              <p class="eyebrow">STAFF MANAGEMENT</p><h2 class="admin-panel-title">Roles &amp; activity</h2>
+              <div class="card admin-subcard"><h3>Staff roles</h3><div id="adminStaffRoles" class="admin-list"></div></div>
+              <div class="card admin-subcard"><h3>Activity history</h3><div id="adminStaffActivity" class="admin-list"></div></div>
+            </div>
+
+            <div class="admin-panel" id="adminView-settings">
+              <p class="eyebrow">SETTINGS</p><h2 class="admin-panel-title">Fees, duration &amp; payouts</h2>
+              <div class="card admin-subcard"><h3>Fee settings</h3><div id="adminFeeSettings" class="admin-kpi-grid"></div></div>
+              <div class="card admin-subcard"><h3>Ad duration settings</h3><div id="adminDurationSettings" class="admin-kpi-grid"></div></div>
+              <div class="card admin-subcard"><h3>Linked bank account &amp; payment provider</h3>
+                <div id="adminProviderStatus" class="admin-list"></div>
+                <form id="adminSettingsForm" class="form-grid" novalidate>
+                  <label class="full">Fee configuration</label>
+                  <label>Car ad fee (Rs. fixed)<input id="adminCarAdFeeFixed" type="number" min="0" step="0.01" placeholder="500"></label>
+                  <label>Car part ad fee (%)<input id="adminPartAdFeePercent" type="number" min="0" step="0.01" placeholder="3"></label>
+                  <label>Ad rerun fee (%)<input id="adminRerunFeePercent" type="number" min="0" step="0.01" placeholder="3"></label>
+                  <label>Mechanic booking fee (%)<input id="adminBookingFeePercent" type="number" min="0" step="0.01" placeholder="2"></label>
+                  <label class="full">Linked business bank account<input id="adminBankAccount" placeholder="Bank name · Account title · Account number"></label>
+                  <label>Settlement mode<select id="adminSettlementMode"><option value="manual">Manual settlement requests</option><option value="automatic">Automatic settlements</option></select></label>
+                  <label>Settlement schedule (automatic mode)<input id="adminSettlementSchedule" placeholder="e.g. Every Monday at 10:00 AM"></label>
+                  <label class="full">Payment provider status<input id="adminProviderStatusInput" placeholder="Provider status note"></label>
+                  <button class="btn btn-primary full" type="submit">Save settings</button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    
+  <!-- PAYMENT CONFIRMATION MODAL -->
+  <div class="modal hidden" id="paymentConfirmModal" aria-hidden="true"><div class="modal-box">
+    <button class="modal-close" data-close type="button" aria-label="Close"><svg class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <p class="eyebrow" id="paymentConfirmEyebrow">PAYMENT CONFIRMATION</p>
+    <h2 id="paymentConfirmTitle">Confirm payment</h2>
+    <p class="muted" id="paymentConfirmBody"></p>
+    <div class="price-summary" style="margin:12px 0">
+      <span id="paymentConfirmLabel">Amount</span>
+      <b id="paymentConfirmAmount">Rs. 0.00</b>
+      <small id="paymentConfirmMeta"></small>
+    </div>
+    <p class="auth-message" id="paymentConfirmMessage" role="status"></p>
+    <div class="modal-actions">
+      <button class="btn btn-soft" id="paymentConfirmCancel" type="button">Cancel</button>
+      <button class="btn btn-primary" id="paymentConfirmOk" type="button">Confirm payment</button>
+    </div>
+  </div></div>
+  <!-- ADMIN TRANSFER MODAL -->
+      <div class="modal hidden" id="adminTransferModal" aria-hidden="true"><div class="modal-box">
+        <button class="modal-close" data-close type="button" aria-label="Close"><svg class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        <p class="eyebrow">FINANCE → BANK TRANSFERS</p><h2 id="adminTransferModalTitle">Transfer to Bank</h2>
+        <div id="adminTransferStep1">
+          <div class="price-summary"><span>Available for transfer</span><b id="adminTransferAvailable">Rs. 0.00</b><small>Linked AutoAidra bank account: <span id="adminTransferAccount">Not configured</span></small></div>
+          <form id="adminTransferForm" class="form-grid" novalidate>
+            <label>Transfer amount (Rs.)<input id="adminTransferAmount" type="number" step="0.01" min="0.01" required placeholder="Enter amount"></label>
+            <label class="full">Note <small>Optional</small><input id="adminTransferNote" placeholder="Reference or note"></label>
+            <button class="btn btn-primary full" type="submit">Continue to confirmation</button>
+          </form>
+        </div>
+        <div id="adminTransferStep2" hidden>
+          <p class="muted">Review the transfer request before submitting it.</p>
+          <div class="price-summary"><span>Transfer amount</span><b id="adminConfirmAmount">Rs. 0.00</b><small>Linked AutoAidra bank account: <span id="adminConfirmAccount">—</span></small><small>Available after request: <span id="adminConfirmRemaining">Rs. 0.00</span></small></div>
+          <div class="button-row"><button class="btn btn-primary" id="adminTransferConfirmBtn" type="button">Confirm transfer request</button><button class="btn btn-soft" id="adminTransferBackBtn" type="button">Back</button></div>
+        </div>
+        <div id="adminTransferStep3" hidden>
+          <div id="adminTransferResult"></div>
+          <button class="btn btn-primary full" type="button" data-close>Done</button>
+        </div>
+        <p class="auth-message" id="adminTransferMessage" role="status"></p>
+      </div></div>
+
+      <footer class="app-footer"><span>© 2026 AutoAidra. All rights reserved.</span><span><a href="#" data-page="profile">Account &amp; privacy</a></span></footer>
+    </main>
+
+    <!-- BOTTOM NAVIGATION -->
+    <nav class="bottom-nav" aria-label="Primary app navigation">
+      <button class="bottom-nav-item active" data-page="home" type="button"><svg class="icon" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5"/></svg><span data-i18n="nav.home">Home</span></button>
+      <button class="bottom-nav-item" data-page="services" type="button"><svg class="icon icon-white" viewBox="0 0 24 24"><path d="M14.7 6.3a5 5 0 0 0-6.4 6.4L3 18l3 3 5.3-5.3a5 5 0 0 0 6.4-6.4l-3 3-3-3 3-3Z"/></svg><span data-i18n="nav.services">Services</span></button>
+      <button class="bottom-nav-item" data-page="marketplace" type="button"><svg class="icon icon-white" viewBox="0 0 24 24"><path d="M6 8V6a6 6 0 1 1 12 0v2"/><path d="M3 8h18l-1 13H4L3 8Z"/></svg><span data-i18n="nav.buySell">Buy &amp; Sell</span></button>
+      <button class="bottom-nav-item" data-page="mybookings" type="button"><svg class="icon" viewBox="0 0 24 24"><path d="M9 11l2 2 4-4"/><rect x="3" y="5" width="18" height="16" rx="2"/></svg><span data-i18n="nav.bookings">Bookings</span></button>
+      <button class="bottom-nav-item" data-page="messages" type="button"><svg class="icon" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H7l-4 3v-7a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8Z"/></svg><span data-i18n="nav.messages">Messages</span></button>
+      <button class="bottom-nav-item" data-page="profile" type="button"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg><span data-i18n="nav.profile">Profile</span></button>
+      <button class="bottom-nav-item" data-page="wallet" type="button"><svg class="icon icon-white" viewBox="0 0 24 24"><path d="M3 7h15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/><path d="M16 13h3"/></svg><span data-i18n="nav.wallet">Wallet</span></button>
+    </nav>
+  </div>
+
+  <!-- MODALS -->
+  <div class="modal hidden" id="vehicleModal" aria-hidden="true"><div class="modal-box"><button class="modal-close" data-close type="button" aria-label="Close"><svg class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><p class="eyebrow">MY VEHICLES</p><h2>Add a vehicle</h2><form id="homeVehicleForm" class="form-grid" novalidate><label>Type<select id="homeVehicleType"><option value="car">Car</option><option value="bike">Bike</option></select></label><label>Make or name<input id="homeVehicleMake" required placeholder="e.g. Toyota"></label><label>Model<input id="homeVehicleModel" required placeholder="e.g. Corolla"></label><label>Year <small>Optional</small><input id="homeVehicleYear" inputmode="numeric" maxlength="4" placeholder="e.g. 2022"></label><button class="btn btn-primary full" type="submit">Save vehicle</button></form></div></div>
+
+  <div class="modal hidden" id="serviceModal" aria-hidden="true"><div class="modal-box"><button class="modal-close" data-close type="button" aria-label="Close"><svg class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><p class="eyebrow">SERVICE DETAILS</p><h2 id="serviceModalTitle">Service</h2><p class="muted" id="serviceModalDescription"></p><p class="notice">Confirm your mechanic and estimated repair amount on the booking screen.</p><div class="button-row"><button class="btn btn-primary" id="serviceModalBook" type="button">Book this service</button><button class="btn btn-soft" data-close type="button">Close</button></div></div></div>
+
+  <div class="toast" id="toast" role="status"></div>
+  <script src="local-api.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
