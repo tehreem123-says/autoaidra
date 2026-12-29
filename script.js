@@ -30,7 +30,7 @@ const translations = {
     "home.titleSub": "Verified workshops, mobile mechanics and roadside help — all in one place.",
     "home.emergency": "Emergency Assistance",
     "home.emergencySub": "Stuck on the road? Get help fast",
-    "home.assistant": "Describe a problem, get instant guidance",
+    "home.assistant": "Ask a question in Urdu or English",
     "home.mainServices": "Popular services",
     "home.vehicles": "My Vehicles",
     "home.addVehicle": "Add vehicle",
@@ -80,7 +80,7 @@ const translations = {
     "home.titleSub": "تصدیق شدہ ورکشاپس، موبائل میکینک اور سڑک کنارے مدد — سب ایک جگہ۔",
     "home.emergency": "ہنگامی امداد",
     "home.emergencySub": "سڑک پر پھنس گئے؟ فوری مدد حاصل کریں",
-    "home.assistant": "مسئلہ بیان کریں، فوری رہنمائی پائیں",
+    "home.assistant": "اردو یا انگریزی میں سوال پوچھیں",
     "home.mainServices": "مشہور خدمات",
     "home.vehicles": "میری گاڑیاں",
     "home.addVehicle": "گاڑی شامل کریں",
@@ -263,29 +263,49 @@ async function authApi(path, body, busyButton, busyLabel) {
   return result;
 }
 
-function notAvailable(feature) {
-  showToast((feature || "This feature") + " is not available in this demo.");
-}
+const serviceCategoryLabelsUr = {
+  all: "تمام کیٹیگریز", Repair: "مرمت", Maintenance: "دیکھ بھال", Emergency: "ہنگامی اور سڑک امداد",
+  Detailing: "صفائی اور پالش", Diagnostics: "تشخیص اور معائنہ", Customization: "حسب خواہش تبدیلی"
+};
 
 function formatMoney(value) {
   return Number(value || 0).toLocaleString("en-PK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-function showPage(name) {
-  if (name === "admin" && !state.isAdmin) {
-    showPage("profile");
-    return;
-  }
+let currentPage = "home";
+let currentAuthStepName = "Intro";
+const pageTrail = [];
+
+function safePushState(stateObj) {
+  try { history.pushState(stateObj, ""); } catch (e) {}
+}
+function safeReplaceState(stateObj) {
+  try { history.replaceState(stateObj, ""); } catch (e) {}
+}
+function closeMobileMenu() {
+  $("#headerActions")?.classList.remove("open");
+  $("#mobileMenuBtn")?.setAttribute("aria-expanded", "false");
+}
+
+function renderPageUI(name) {
+  if (name === "admin" && !state.isAdmin) name = "home";
   const target = $("#page-" + name);
-  if (!target) return;
+  if (!target) return "home";
   pages.forEach((page) => page.classList.remove("active"));
   target.classList.add("active");
+  currentPage = name;
+  closeMobileMenu();
   $$(".bottom-nav-item").forEach((button) => {
     button.classList.toggle("active", button.dataset.page === name);
   });
   if (sectionName) sectionName.textContent = t("page." + name) || pageNames[name] || name;
   window.scrollTo({ top: 0, behavior: "smooth" });
-  if (name === "admin") loadAdminTab(state.adminTab);
+  if (name === "admin") {
+    const tab = state.adminTab || "overview";
+    $$(".admin-tab").forEach((b) => b.classList.toggle("active", b.dataset.adminTab === tab));
+    $$(".admin-panel").forEach((p) => p.classList.toggle("active", p.id === "adminView-" + tab));
+    loadAdminTab(tab);
+  }
   if (name === "orders") loadOrders();
   if (name === "rentals") loadRentals();
   if (name === "messages") renderMessages();
@@ -293,15 +313,109 @@ function showPage(name) {
   if (name === "marketplace") { loadMyAds(); loadPublicListings(); }
   if (name === "seller") loadMyAds();
   if (name === "booking") { loadMechanics(); loadBookings(); }
-  if (name === "provider") { loadBookings(); if (state.isAdmin) loadAdminApplications(); }
+  if (name === "provider") { renderAccountIdentity(); loadBookings(); if (state.isAdmin) loadAdminApplications(); }
   if (name === "wallet") loadWallet();
+  return name;
+}
+
+function showPage(name, opts = {}) {
+  const prev = currentPage;
+  const shown = renderPageUI(name);
+  if (!opts.fromHistory) {
+    if (shown !== prev) {
+      pageTrail.push(prev);
+      if (pageTrail.length > 40) pageTrail.shift();
+    }
+    safePushState({ aaPage: shown });
+  }
+}
+
+function goBackPage() {
+  closeAllModalsSafe();
+  while (pageTrail.length) {
+    const candidate = pageTrail.pop();
+    if (candidate && candidate !== currentPage) {
+      if (candidate === "admin" && !state.isAdmin) continue;
+      renderPageUI(candidate);
+      safeReplaceState({ aaPage: candidate });
+      return;
+    }
+  }
+  if (currentPage !== "home") {
+    renderPageUI("home");
+    safeReplaceState({ aaPage: "home" });
+  }
+}
+
+// Direct one-click open for Admin Dashboard and Mechanic Workspace (100% local, no login/signup form)
+async function openAdminDirect(btn) {
+  try {
+    if (!state.isAdmin || state.user?.email !== "tehreemramzan14@gmail.com") {
+      const res = await api("/api/auth/quick-admin", { method: "POST", body: {}, busyButton: btn, busyLabel: "Opening…" });
+      if (res?.user) state.user = res.user;
+      await refreshMe();
+      await Promise.all([loadWallet(), loadVehicles(), loadProviders(), loadMechanics(), loadBookings(), loadMyAds()]);
+      if (state.isAdmin) await loadAdminApplications();
+    } else {
+      await refreshMe();
+    }
+    hideAuth();
+    closeAllModals();
+    showPage("admin");
+  } catch (error) {
+    showToast(errorMessage(error, "Could not open Admin Dashboard."));
+    setAuthMessage(errorMessage(error, "Could not open Admin Dashboard."), "error");
+  }
+}
+
+async function openMechanicDirect(btn) {
+  try {
+    if (!state.user) {
+      const res = await api("/api/auth/quick-mechanic", { method: "POST", body: {}, busyButton: btn, busyLabel: "Opening…" });
+      if (res?.user) state.user = res.user;
+      await refreshMe();
+      hideAuth();
+      await Promise.all([loadWallet(), loadVehicles(), loadProviders(), loadMechanics(), loadBookings(), loadMyAds()]);
+    } else {
+      await refreshMe();
+    }
+    hideAuth();
+    closeAllModals();
+    showPage("provider");
+    if (!state.user?.providerStatus) {
+      showToast("Mechanic workspace opened. Add workshop details or view bookings.");
+    }
+  } catch (error) {
+    showToast(errorMessage(error, "Could not open Mechanic Workspace."));
+    setAuthMessage(errorMessage(error, "Could not open Mechanic Workspace."), "error");
+  }
 }
 
 document.addEventListener("click", (event) => {
+  const quickBtn = event.target.closest("[data-quick-open]");
+  if (quickBtn) {
+    event.preventDefault();
+    if (quickBtn.dataset.quickOpen === "admin") openAdminDirect(quickBtn);
+    else if (quickBtn.dataset.quickOpen === "mechanic") openMechanicDirect(quickBtn);
+    return;
+  }
+  const authBack = event.target.closest("[data-auth-back]");
+  if (authBack) {
+    event.preventDefault();
+    authStep("Intro");
+    return;
+  }
+  const backBtn = event.target.closest("[data-back-page]");
+  if (backBtn) {
+    event.preventDefault();
+    goBackPage();
+    return;
+  }
   const pageButton = event.target.closest("[data-page]");
   if (!pageButton) return;
   event.preventDefault();
   const targetPage = pageButton.dataset.page;
+  if (targetPage === "admin") { openAdminDirect(pageButton); return; }
   if (targetPage === "booking" && pageButton.dataset.service) state.currentService = pageButton.dataset.service;
   showPage(targetPage);
 });
@@ -322,14 +436,89 @@ function closeAllModals() {
   $$(".modal").forEach(closeModal);
 }
 
-function authStep(name) {
+function closeModalByType(modal) {
+  if (!modal) return;
+  if (modal.id === "paymentConfirmModal" && typeof closePaymentConfirm === "function") closePaymentConfirm(false);
+  else closeModal(modal);
+}
+function closeAllModalsSafe() {
+  $$(".modal").forEach((m) => { if (!m.classList.contains("hidden")) closeModalByType(m); });
+}
+
+// Universal modal close: X buttons, "Close" buttons, outside/backdrop tap, and Escape key work on EVERY modal
+document.addEventListener("click", (event) => {
+  const closeTrigger = event.target.closest("[data-close]");
+  if (closeTrigger) {
+    const modal = closeTrigger.closest(".modal") || $$(".modal").find((m) => !m.classList.contains("hidden"));
+    if (modal) { closeModalByType(modal); event.preventDefault(); }
+    return;
+  }
+  if (event.target && event.target.classList && event.target.classList.contains("modal") && !event.target.classList.contains("hidden")) {
+    closeModalByType(event.target);
+  }
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape") return;
+  const openModals = $$(".modal").filter((m) => !m.classList.contains("hidden"));
+  if (openModals.length) {
+    closeModalByType(openModals[openModals.length - 1]);
+    event.preventDefault();
+  }
+});
+
+function authStep(name, opts = {}) {
   if (!authScreen) return;
   authScreen.hidden = false;
   $$(".auth-step", authScreen).forEach((step) => { step.hidden = true; });
   const target = $("#auth" + name + "Step");
   if (target) target.hidden = false;
+  currentAuthStepName = name;
   setAuthMessage("");
+  if (!opts.fromHistory) safePushState({ aaAuthStep: name });
 }
+
+// Browser / Android phone Back button support (closes modals first, then steps/pages backwards)
+window.addEventListener("popstate", (event) => {
+  const openModals = $$(".modal").filter((m) => !m.classList.contains("hidden"));
+  if (openModals.length) {
+    openModals.forEach(closeModalByType);
+    safePushState((authScreen && !authScreen.hidden) ? { aaAuthStep: currentAuthStepName } : { aaPage: currentPage });
+    return;
+  }
+  const st = event.state || {};
+  if (authScreen && !authScreen.hidden) {
+    if (st.aaAuthStep) {
+      authStep(st.aaAuthStep, { fromHistory: true });
+    } else if (st.aaPage && state.user) {
+      hideAuth();
+      showPage(st.aaPage, { fromHistory: true });
+    } else {
+      authStep("Intro", { fromHistory: true });
+      safePushState({ aaAuthStep: "Intro" });
+    }
+    return;
+  }
+  if (st.aaPage && !(st.aaPage === "admin" && !state.isAdmin)) {
+    showPage(st.aaPage, { fromHistory: true });
+  } else {
+    showPage("home", { fromHistory: true });
+    safePushState({ aaPage: "home" });
+  }
+});
+
+// Header hamburger menu toggle (was missing a click handler)
+$("#mobileMenuBtn")?.addEventListener("click", (event) => {
+  event.stopPropagation();
+  const menu = $("#headerActions");
+  if (!menu) return;
+  const isOpen = menu.classList.toggle("open");
+  $("#mobileMenuBtn").setAttribute("aria-expanded", isOpen ? "true" : "false");
+});
+document.addEventListener("click", (event) => {
+  const menu = $("#headerActions");
+  if (!menu || !menu.classList.contains("open")) return;
+  if (!event.target.closest("#headerActions") && !event.target.closest("#mobileMenuBtn")) closeMobileMenu();
+});
 
 function startAuth(intent) {
   state.authIntent = intent === "signup" ? "signup" : "login";
@@ -395,7 +584,8 @@ function renderServiceCatalog() {
     const label = category.label[state.language] || category.label.en;
     const items = category.items.map((item) => {
       const text = state.language === "ur" ? (urduServiceItems[item] || item) : item;
-      return `<button class="catalog-item" type="button" data-service="${escapeHtml(item)}" data-category="${escapeHtml(category.key)}" data-description="${escapeHtml(text)}">${escapeHtml(text)}</button>`;
+      const desc = state.language === "ur" ? `${label} کے تحت ${text} — تصدیق شدہ میکینک بک کریں` : `${label}: book a verified mechanic for ${item} service`;
+      return `<button class="catalog-item" type="button" data-service="${escapeHtml(item)}" data-category="${escapeHtml(category.key)}" data-search="${escapeHtml((item + " " + text + " " + category.key + " " + label).toLowerCase())}" data-description="${escapeHtml(desc)}">${escapeHtml(text)}</button>`;
     }).join("");
     return `<article class="catalog-category" data-category="${escapeHtml(category.key)}">
       <header><span class="service-icon"><svg class="icon${category.key === "Repair" ? " icon-white" : ""}" viewBox="0 0 24 24">${categoryIcons[category.key] || ""}</svg></span><h3>${escapeHtml(label)}</h3></header>
@@ -409,7 +599,7 @@ function filterServices() {
   const query = ($("#serviceSearch")?.value || "").trim().toLowerCase();
   const category = $("#serviceCategory")?.value || "all";
   $$("#allServices .catalog-item").forEach((card) => {
-    const text = `${card.dataset.description || ""} ${card.textContent || ""}`.toLowerCase();
+    const text = `${card.dataset.search || ""} ${card.dataset.description || ""} ${card.textContent || ""}`.toLowerCase();
     const matches = (!query || text.includes(query)) && (category === "all" || card.dataset.category === category);
     card.style.display = matches ? "" : "none";
   });
@@ -428,11 +618,19 @@ function applyLanguage(language) {
     if (text) element.textContent = text;
   });
   const languageToggle = $("#languageToggle");
-  if (languageToggle) languageToggle.textContent = state.language === "en" ? "English" : "اردو";
+  if (languageToggle) languageToggle.textContent = state.language === "en" ? "اردو" : "English";
   const heroLang = $("#heroLangToggle");
   if (heroLang) heroLang.textContent = state.language === "en" ? "اردو" : "English";
   const select = $("#languageSelect");
   if (select) select.value = state.language;
+  const sInput = $("#serviceSearch");
+  if (sInput) sInput.placeholder = state.language === "ur" ? "خدمات تلاش کریں…" : "Search services...";
+  $$("#serviceCategory option").forEach((opt) => {
+    opt.textContent = state.language === "ur" ? (serviceCategoryLabelsUr[opt.value] || opt.value) : ({
+      all: "All categories", Repair: "Repair", Maintenance: "Maintenance", Emergency: "Emergency & Roadside",
+      Detailing: "Detailing", Diagnostics: "Diagnostics & Inspection", Customization: "Customisation"
+    }[opt.value] || opt.value);
+  });
   renderServiceCatalog();
   renderVehicles();
   renderProviders();
@@ -502,7 +700,7 @@ function renderAccountIdentity() {
       providerState === "approved" ? "success" : providerState === "rejected" ? "cancelled" : "pending"
     );
   }
-  $("#adminCapability")?.classList.toggle("hidden", !state.isAdmin);
+  $("#adminCapability")?.classList.remove("hidden");
   updateGreeting();
 }
 
@@ -604,7 +802,6 @@ function fillVehicleSelect(select, placeholder) {
 
 function populateVehicleSelects() {
   fillVehicleSelect($("#bookingVehicle"), "Select a saved vehicle");
-  fillVehicleSelect($("#aiVehicleSelect"), "Select a saved vehicle");
 }
 
 async function loadVehicles() {
@@ -829,6 +1026,10 @@ async function handleMeAfterAuth() {
     return;
   }
   if (state.isAdmin) {
+    try {
+      const savedTab = sessionStorage.getItem("aa_admin_tab");
+      if (savedTab && document.getElementById("adminView-" + savedTab)) state.adminTab = savedTab;
+    } catch (e) {}
     await enterWorkspace();
     showPage("admin");
     return;
@@ -843,6 +1044,7 @@ async function handleMeAfterAuth() {
 }
 
 async function initSession() {
+  safeReplaceState({ aaPage: "home" });
   try {
     const session = await api("/api/auth/get-session");
     if (!session?.user && !session?.session) {
@@ -868,9 +1070,7 @@ const GMAIL_RE = /^[a-z0-9._%+-]+@gmail\.com$/i;
 $("#authGetStarted")?.addEventListener("click", () => startAuth("signup"));
 $("#authExisting")?.addEventListener("click", () => startAuth("login"));
 $("#authSwitchMode")?.addEventListener("click", () => startAuth("signup"));
-$("#authBackToIntro")?.addEventListener("click", () => authStep("Intro"));
 $("#authSignupLogin")?.addEventListener("click", () => startAuth("login"));
-$("#authSignupBack")?.addEventListener("click", () => authStep("Intro"));
 
 $("#authEmailForm")?.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -1090,71 +1290,240 @@ function renderMessages() {
   if (!list) return;
   const msgs = storageGet("messages", []);
   if (!msgs.length) { list.innerHTML = '<div class="empty-state compact">No messages yet.</div>'; return; }
-  list.innerHTML = msgs.map(m => `<div class="admin-item"><div class="admin-item-head"><strong>${escapeHtml(m.from || "You")}</strong><small>${escapeHtml(new Date(m.createdAt).toLocaleString())}</small></div><small>${escapeHtml(m.text)}</small></div>`).join("");
+  list.innerHTML = msgs.map(m => `<div class="admin-item"><div class="admin-item-head"><strong>${escapeHtml(m.from || "You")}</strong><small>${escapeHtml(new Date(m.createdAt).toLocaleString())}</small></div>
+    ${m.audio ? `<div style="margin:8px 0"><audio controls src="${m.audio}" style="width:100%;max-width:360px;height:38px"></audio></div>` : ""}
+    ${m.text ? `<small style="white-space:pre-wrap">${escapeHtml(m.text)}</small>` : ""}</div>`).join("");
+}
+
+let voiceRecorder = null, voiceChunks = [], voiceStream = null, voiceTimer = null;
+function stopVoiceRecording() {
+  if (voiceTimer) { clearInterval(voiceTimer); voiceTimer = null; }
+  if (voiceRecorder && voiceRecorder.state !== "inactive") {
+    try { voiceRecorder.stop(); } catch (e) {}
+  }
+  const btn = $("#voiceMessageButton");
+  if (btn) {
+    btn.classList.remove("btn-danger"); btn.classList.add("btn-soft");
+    btn.innerHTML = '<svg class="icon" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg> Record voice message';
+  }
 }
 $("#messageForm")?.addEventListener("submit", (event) => {
   event.preventDefault();
   const input = $("#messageInput");
   const text = (input?.value || "").trim();
-  if (!text) return;
+  if (!text) { showToast("Please type a message first."); input?.focus(); return; }
   const msgs = storageGet("messages", []);
   msgs.unshift({ from: (state.user?.name || "You"), text, createdAt: new Date().toISOString() });
-  storageSet("messages", msgs);
+  storageSet("messages", msgs.slice(0, 200));
   input.value = "";
   renderMessages();
-  showToast("Message sent (saved on this device).");
+  showToast("Message saved on this device.");
 });
-$("#voiceMessageButton")?.addEventListener("click", () => {
-  const msgs = storageGet("messages", []);
-  msgs.unshift({ from: (state.user?.name || "You"), text: "🎤 Voice message (demo placeholder)", createdAt: new Date().toISOString() });
-  storageSet("messages", msgs); renderMessages(); showToast("Voice message saved (demo).");
+$("#voiceMessageButton")?.addEventListener("click", async () => {
+  if (voiceRecorder && voiceRecorder.state === "recording") {
+    stopVoiceRecording();
+    return;
+  }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
+    showToast("Voice recording needs a secure connection (HTTPS) and microphone support. You can type a message above.");
+    return;
+  }
+  try {
+    voiceStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    voiceChunks = [];
+    voiceRecorder = new MediaRecorder(voiceStream);
+    const startedAt = Date.now();
+    voiceRecorder.ondataavailable = (e) => { if (e.data && e.data.size) voiceChunks.push(e.data); };
+    voiceRecorder.onstop = () => {
+      if (voiceStream) { voiceStream.getTracks().forEach(t => t.stop()); voiceStream = null; }
+      if (Date.now() - startedAt < 300 || !voiceChunks.length) { showToast("Recording too short — nothing saved."); return; }
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const msgs = storageGet("messages", []);
+          msgs.unshift({ from: (state.user?.name || "You"), audio: String(reader.result), text: "🎤 Voice message", createdAt: new Date().toISOString() });
+          storageSet("messages", msgs.slice(0, 200));
+          renderMessages();
+          showToast("Voice message saved on this device.");
+        } catch (e) { showToast("Could not save voice message (storage full)."); }
+      };
+      reader.readAsDataURL(new Blob(voiceChunks, { type: voiceRecorder.mimeType || "audio/webm" }));
+    };
+    voiceRecorder.start();
+    const btn = $("#voiceMessageButton");
+    if (btn) { btn.classList.remove("btn-soft"); btn.classList.add("btn-danger"); btn.textContent = "⏹ Stop recording (0s)"; }
+    voiceTimer = setInterval(() => {
+      const sec = Math.floor((Date.now() - startedAt) / 1000);
+      if (btn && voiceRecorder && voiceRecorder.state === "recording") btn.textContent = `⏹ Stop recording (${sec}s)`;
+      if (sec >= 60) stopVoiceRecording();
+    }, 500);
+  } catch (e) {
+    stopVoiceRecording();
+    showToast("Microphone access was not allowed or no microphone was found.");
+  }
 });
+
+function detectQuestionLang(text) {
+  if (/[\u0600-\u06FF]/.test(text)) return "ur";
+  const romanTokens = new Set([
+    "meri","mera","mere","mujhe","mujhy","gari","gaari","gadi","gaadi","masla","masla","kyun","kyu","kyon","kya","kaise","kesay","kaisay",
+    "hai","hain","hoon","hon","hu","nahi","nahin","nhi","kr","krna","karun","karoon","karo","karein","karna","karta","karti",
+    "rahi","raha","rahe","rha","rhi","bhi","mein","chahiye","batao","bataiye","bata","hota","hoti","hy","theek","thik","acha",
+    "awaz","aawaz","garam","paani","pani","tel","teel","kharab","bhai","sahab","salam","salaam","assalam","aur","sakta","sakti","sakte"
+  ]);
+  const words = String(text || "").toLowerCase().match(/[a-z]+/g) || [];
+  let hits = 0;
+  for (const w of words) { if (romanTokens.has(w)) hits++; }
+  return hits >= 1 ? "roman" : "en";
+}
+
+function answerQuestion(text, lang) {
+  const p = String(text || "").toLowerCase();
+  const L = {
+    en: {
+      greet: "Hello! Ask me anything about your car or bike in English, Urdu or Roman Urdu — I will answer in the same language.",
+      topics: {
+        start: ["Battery / starting issue", "Check battery terminals for looseness or white corrosion. If you hear a clicking sound but the engine doesn't crank, the battery is likely weak — try a jump-start and get the alternator charging checked. If it cranks strongly but won't start, check fuel supply and spark plugs."],
+        heat: ["Engine overheating", "Pull over somewhere safe and switch off the engine immediately. Do NOT open the radiator cap while hot (risk of steam burns). Once completely cool, check coolant level and look for hose/radiator leaks. Check if the cooling fan turns on when the temperature gauge rises."],
+        brake: ["Brake issue", "Brake squealing or grinding usually means worn brake pads or scored discs. If the brake pedal feels soft/spongy or goes down too far, check brake fluid level and possible air in lines. Avoid driving fast until a mechanic inspects the brakes."],
+        ac: ["AC not cooling", "Check that the cabin (AC) filter isn't clogged with dust. Listen/look whether the AC compressor engages when you turn AC on. If it blows warm air or cycles on/off quickly, refrigerant (gas) is often low due to a leak — needs pressure leak testing before refilling."],
+        oil: ["Oil / smoke / leak", "Park on level ground, let the engine cool, and check oil level with the dipstick (keep between MIN and MAX). Blue exhaust smoke usually indicates burning engine oil; white thick smoke can be coolant; black smoke points to excess fuel. Look under the parked vehicle for fresh drip marks."],
+        tyre: ["Tyre / vibration / steering", "Check all four tyre pressures (including spare) against the door-jamb sticker. Vibration at higher speeds usually comes from wheel balancing or alignment, or uneven tyre wear. If steering shakes during braking, have brake discs checked for warping."],
+        light: ["Warning light on dashboard", "Don't ignore a red warning light (oil pressure or battery/temperature) — stop safely and switch off the engine. For an amber check-engine light, if the car drives normally you can drive gently to a workshop to read the OBD fault code; if it flashes or power drops, stop driving."],
+        fuel: ["Fuel average / mileage", "Low fuel average often comes from under-inflated tyres, a dirty air filter, worn spark plugs, or city stop-and-go driving. Check tyre pressure weekly, service air filter every 5,000 km, and avoid excessive idling."],
+        clutch: ["Clutch / gear issue", "If the engine RPM rises without the vehicle speeding up (clutch slipping), or shifting gears feels hard/grinding, the clutch plate or release bearing may be worn. Check clutch fluid (for hydraulic clutches) and get a workshop inspection soon."],
+        bike: ["Bike chain / plug / tuning", "For bikes: clean and lubricate the chain every 500–800 km and keep slack around 20–30 mm. Hard starting or rough idle can come from a fouled spark plug or carburetor tuning. Check engine oil level and tyre pressure regularly."]
+      },
+      fallbackTitle: "Guidance",
+      fallback: "I understand you asked: “" + text + "”. For an accurate answer, mention the symptom briefly (for example: battery, starting, overheating, brakes, AC cooling, oil/smoke, tyre vibration, fuel average, clutch, or bike chain).",
+      safety: "General guidance only — not a substitute for a physical inspection by a qualified mechanic.",
+      bookBtn: "Find / book mechanic",
+      emergencyBtn: "Emergency help",
+      langTag: "English"
+    },
+    roman: {
+      greet: "Assalam o Alaikum! Apni gari ya bike ke bare mein koi bhi sawaal Urdu ya English mein poochein — main usi zubaan mein jawab dunga.",
+      topics: {
+        start: ["Battery / start na hone ka masla", "Battery ke dono terminals check karein ke dhile to nahi ya safed jama (corrosion) to nahi. Agar click ki awaz aaye lekin gari start na ho to battery kamzor hai — jump-start try karein aur alternator (charging) check karwayein. Agar self ghoomta hai par start nahi hoti to fuel aur spark plug check karein."],
+        heat: ["Engine garam (overheat) hona", "Foran gari ko mehfooz jagah par rok kar engine band karein. Garam engine ki radiator cap kabhi na kholein (bhaap se chot lag sakti hai). Thanda hone par coolant/paani ka level aur hose ya radiator mein leak check karein. Temperature barhne par cooling fan chalta hai ya nahi bhi dekhein."],
+        brake: ["Brake ka masla", "Brake se cheekh ya grinding ki awaz aana aam tor par gise brake pads ya discs ka ishara hai. Agar brake pedal naram (spongy) ho ya zyada neeche jaye to brake fluid level check karein aur line mein hawa (air) ka shak karein. Brake check karwane tak tez raftari na karein."],
+        ac: ["AC thanda na karna", "Cabin/AC filter dust se bhara to nahi dekhein. AC on karne par compressor engage hota hai ya nahi suniye/dekhein. Agar hawa garam aaye ya AC bar bar on-off ho to aksar refrigerant (gas) leak ki wajah se kam hota hai — gas dalne se pehle leak pressure test zaroor karwayein."],
+        oil: ["Engine oil / dhuwan / leak", "Gari ko sapat zameen par khada kar ke thanda hone par dipstick se oil level check karein (MIN aur MAX ke darmiyan). Blue dhuwan engine oil jalne ka, mota white dhuwan coolant leak ka, aur black dhuwan zyada fuel jallne ka ishara hai. Park ki hui gari ke neeche taza oil ya paani ke nishan dekhein."],
+        tyre: ["Tyre / harkat / steering", "Chaaroi tyres (aur spare tyre) ka pressure door sticker ke mutabiq check karein. Tez speed par vibration aam tor par wheel balancing, alignment ya tyre wear ki wajah se hoti hai. Brake lagane par steering hilay to brake discs check karwayein."],
+        light: ["Dashboard warning light", "Red warning light (oil pressure ya battery/temperature) aaye to mehfooz jagah ruk kar foran engine band karein. Amber check-engine light ho aur gari normal chale to aahista workshop le ja kar OBD fault code scan karwayein; agar light blink kare ya power gire to chalana band karein."],
+        fuel: ["Fuel average / mileage kam hona", "Fuel average kam aane ki wajah tyres mein kam hawa, ganda air filter, gise spark plugs ya city traffic mein bar bar rukna ho sakti hai. Har hafte tyre pressure check karein, 5,000 km par air filter service karein aur extra idling se bachein."],
+        clutch: ["Clutch / gear masla", "Agar RPM barhta hai par gari speed nahi pakarta (clutch slip), ya gear dalna mushkil/khataw hai to clutch plate ya release bearing gis sakta hai. Hydraulic clutch ka fluid check karein aur jald workshop check karwayein."],
+        bike: ["Bike chain / plug / tuning", "Bike ke liye har 500–800 km par chain saaf kar ke lubricate karein aur chain slack taqreeban 20–30 mm rakhein. Start mein masla ya rough idle spark plug ya carburetor tuning se ho sakta hai. Engine oil aur tyre pressure waqt par check karein."]
+      },
+      fallbackTitle: "Rahnumai",
+      fallback: "Aap ne poocha: “" + text + "”. Behtar jawab ke liye masla mukhtasir likhein — jaise battery, start nahi hona, engine overheat, brakes, AC thanda na karna, oil/dhuwan, tyre vibration, fuel average, clutch ya bike chain.",
+      safety: "Yeh sirf general rehnumai hai — kisi qualified mechanic ke physical check ka badal nahi.",
+      bookBtn: "Mechanic dhoondhein",
+      emergencyBtn: "Emergency madad",
+      langTag: "Roman Urdu"
+    },
+    ur: {
+      greet: "السلام علیکم! اپنی گاڑی یا بائیک کے بارے میں کوئی بھی سوال اردو یا انگریزی میں پوچھیں — میں اسی زبان میں جواب دوں گا۔",
+      topics: {
+        start: ["بیٹری / گاڑی سٹارٹ نہ ہونے کا مسئلہ", "بیٹری کے ٹرمینل ڈھیلے تو نہیں یا سفید زنگ تو نہیں — یہ ضرور چیک کریں۔ اگر کلک کی آواز آئے مگر انجن نہ چلے تو بیٹری کمزور ہے: جپ سٹارٹ (Jump-start) کریں اور الٹرنیٹر کی چارجنگ چیک کروائیں۔ اگر سٹارٹر چلتا ہے مگر گاڑی آن نہ ہو تو فیول اور سپارک پلگ چیک کریں۔"],
+        heat: ["انجن گرم (اوور ہیٹ) ہونا", "گاڑی فوراً محفوظ جگہ پر روک کر انجن بند کریں۔ گرم انجن کا ریڈی ایٹر کولرز کبھی نہ کھولیں (بھاپ سے جلنے کا خطرہ)۔ ٹھنڈا ہونے پر کولنٹ کا لیول اور پائپس یا ریڈی ایٹر میں لیک چیک کریں۔ دیکھیں کہ ٹمپریچر بڑھنے پر کولنگ فین چل رہا ہے یا نہیں۔"],
+        brake: ["بریک کا مسئلہ", "بریک سے چیخ یا رگڑنے کی آواز عموماً گھسے بریک پیڈز یا ڈسکس کی نشانی ہے۔ اگر بریک پیڈل نرم لگے یا بہت نیچے جائے تو بریک فلویڈ کا لیول چیک کریں۔ مکینک سے بریک چیک کروانے تک تیز رفتاری سے گریز کریں۔"],
+        ac: ["اے سی ٹھنڈا نہ کرنا", "سب سے پہلے کیبن (اے سی) فلٹر غبار سے بھارت تو نہیں دیکھیں۔ اے سی آن کرنے پر کمپریسر چلتا ہے یا نہیں چیک کریں۔ اگر ہوا گرم آئے یا اے سی بار بار بند و باز ہو تو عموماً ریفریجریٹ (گیس) لیک کی وجہ سے کم ہوتی ہے — گیس ڈالنے سے پہلے لیک ٹیسٹ ضرور کروائیں۔"],
+        oil: ["انجن آئل / دھواں / لیک", "گاڑی برابر زمین پر کھڑا کر کے ٹھنڈے انجن پر ڈپ اسٹک سے آئل لیول چیک کریں (MIN اور MAX کے درمیان رہنا چاہیے)۔ نیلے رنگ کا دھواں انجن آئل جلنے کا، بھاری سفید دھواں کولنٹ کے، اور کالا دھواں زیادہ فیول کے اشارے ہیں۔ پارک کی گئی گاڑی کے نیچے آئل یا پانی کے قطرے دیکھیں۔"],
+        tyre: ["ٹائر / لرزش / سٹیئرنگ", "تمام چار ٹائرز (اور اسپیئر) کا ائیر پریشر سٹی کر کی اسٹیکر کے مطابق چیک کریں۔ تیز رفتاری پر لرزش عموماً ویل بیلنسنگ، الائمنٹ یا ٹائر پہننے کی وجہ سے ہوتی ہے۔ بریک لگانے پر سٹیئرنگ ہلے تو بریک ڈسک چیک کروائیں۔"],
+        light: ["ڈیش بورڈ وارننگ لائٹ", "سرخ وارننگ لائٹ (آئل پریشر، بیٹری یا ٹمپریچر) جلنے پر محفوظ جگہ رک کر فوراً انجن بند کریں۔ زرد چیک انجن لائٹ جلے اور گاڑی معمول کے مطابق چلے تو آہستہ ورکشاپ لے جا کر کمپیوٹر اسکین (OBD) کروائیں؛ اگر لائٹ جھلملانے یا طاقت کم ہونے لگے تو گاڑی چلانا بند کر دیں۔"],
+        fuel: ["فیول ایوریج کم آنا", "فیول ایوریج کم ہونے کی وجہ ٹائرز میں کم ہوا، گندا ایئر فلٹر، گھسے سپارک پلگ یا ٹریفک میں بار بار رکنا ہو سکتی ہے۔ ہفتے میں ایک بار ٹائر پریشر چیک کریں، 5,000 کلومیٹر پر ایئر فلٹر سروس کروائیں اور گاڑی بیکار نہیں چلائیں۔"],
+        clutch: ["کلچ / گیئر کا مسئلہ", "اگر RPM بڑھے مگر گاڑی کی رفتار نہ بڑھے (کلچ سلپ) یا گیئر ڈالنا مشکل ہو تو کلچ پلیٹ یا ریلیز بیئرنگ گھس سکتا ہے۔ ہائیڈرولک کلچ کا فلویڈ چیک کریں اور جلد از جلد مکینک سے معائنے کروائیں۔"],
+        bike: ["بائیک چین / پلگ / ٹیوننگ", "بائیک کے لیے ہر 500 سے 800 کلومیٹر پر چین صاف کر کے چکنا (لوبریکٹ) کریں اور اس کا کھنکاو 20 سے 30 ملی میٹر رکھیں۔ سٹارٹ میں دقت یا انجن کا لرزنا سپارک پلگ یا کیربوریٹر ٹیوننگ سے ہو سکتا ہے۔ انجن آئل اور ٹائر پریشر باقاعدگی سے چیک کریں۔"]
+      },
+      fallbackTitle: "رہنمائی",
+      fallback: "آپ نے پوچھا: «" + text + "»۔ مکمل جواب کے لیے علامت مختصر لکھیں — مثلاً بیٹری، سٹارٹ نہ ہونا، انجن گرم ہونا، بریک، اے سی ٹھنڈا نہ کرنا، آئل یا دھواں، ٹائر لرزش، فیول ایوریج، کلچ یا بائیک چین۔",
+      safety: "یہ صرف عمومی رہنمائی ہے — تجربہ کار مکینک کے ذاتی معائنے کا متبادل نہیں۔",
+      bookBtn: "مکینک تلاش کریں",
+      emergencyBtn: "ایمرجنسی مدد",
+      langTag: "اردو"
+    }
+  };
+  const dict = L[lang] || L.en;
+  if (/salam|salaam|assalam|السلام|سلام/.test(p) || (/^(hi|hello|hey|aoa)\b/i.test(text.trim()) && text.trim().length < 25)) {
+    return { title: dict.langTag, text: dict.greet, list: [], safety: dict.safety };
+  }
+  const rules = [
+    { key: "start", re: /start|battery|batteri|crank|ignition|self\b|بیٹری|سٹارٹ|اسٹارٹ/ },
+    { key: "heat", re: /overheat|\bheat\b|hot\b|temperature|temp\b|steam|coolant|radiator|garam|اوور ہیٹ|گرم|ٹمپریچر|کولنٹ/ },
+    { key: "brake", re: /brake|brak\b|squeal|stopping|بریک/ },
+    { key: "ac", re: /\bac\b|air ?cond|aircon|cooling|blowing cold|refrigerant|gas refill|اے سی|کولنگ/ },
+    { key: "oil", re: /oil|smoke|leak|dipstick|\btel\b|teel|dhuwan|ٹیل|تیل|دھواں|لیک/ },
+    { key: "tyre", re: /vibrat|shake|steering|balance|align|\btyre|\btire|hila|ہل|لرز|ٹائر|سٹیئرنگ/ },
+    { key: "light", re: /warning light|check engine|engine light|dashboard light|ورننگ|وارننگ|چیک انجن/ },
+    { key: "fuel", re: /mileage|average|avg\b|fuel|petrol|economy|ایوریج|فیول|پٹرول/ },
+    { key: "clutch", re: /clutch|gear|transmission|کلچ|گیئر/ },
+    { key: "bike", re: /chain|tuning|spark plug|\bplug\b|چین|پلگ|ٹیوننگ/ }
+  ];
+  const matched = [];
+  for (const r of rules) {
+    if (r.re.test(p) && !matched.includes(r.key)) matched.push(r.key);
+  }
+  if (matched.length) {
+    const first = dict.topics[matched[0]];
+    const extra = matched.slice(1, 3).map((k) => dict.topics[k][1]);
+    return { title: first[0], text: first[1], list: extra, safety: dict.safety };
+  }
+  return { title: dict.fallbackTitle, text: dict.fallback, list: [], safety: dict.safety };
+}
+
+const L_LANG_LABELS = { en: "English", roman: "Roman Urdu", ur: "اردو" };
+
+function appendAiExchange(question) {
+  const log = $("#aiChatLog");
+  if (!log) return;
+  const lang = detectQuestionLang(question);
+  const ans = answerQuestion(question, lang);
+  const copy = L_LANG_LABELS[lang] || "English";
+  const qDiv = document.createElement("div");
+  qDiv.className = "ai-bubble ai-bubble-user";
+  qDiv.textContent = question;
+  const aDiv = document.createElement("div");
+  aDiv.className = "ai-bubble ai-bubble-bot" + (lang === "ur" ? " ai-rtl" : "");
+  const listHtml = ans.list && ans.list.length
+    ? `<ul style="margin:8px 0 0 16px;padding:0">${ans.list.map((t) => `<li style="margin-bottom:6px">${escapeHtml(t)}</li>`).join("")}</ul>` : "";
+  aDiv.innerHTML = `<small class="ai-lang-tag">${copy}</small><b>${escapeHtml(ans.title)}</b>
+    <p style="margin:6px 0 0">${escapeHtml(ans.text)}</p>${listHtml}
+    <small class="muted" style="display:block;margin-top:8px">${escapeHtml(ans.safety || "")}</small>
+    <div class="button-row" style="margin-top:10px"><button class="btn btn-primary btn-sm" type="button" data-ai-book="1">${lang === "ur" ? "مکینک بک کریں" : lang === "roman" ? "Mechanic book karein" : "Book a mechanic"}</button><button class="btn btn-danger btn-sm" type="button" data-page="emergency">${lang === "ur" ? "ایمرجنسی مدد" : lang === "roman" ? "Emergency madad" : "Emergency help"}</button></div>`;
+  log.appendChild(qDiv);
+  log.appendChild(aDiv);
+  log.scrollTop = log.scrollHeight;
+  aDiv.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
 
 $("#aiForm")?.addEventListener("submit", (event) => {
   event.preventDefault();
-  const problem = ($("#aiProblem")?.value || "").trim();
-  const model = ($("#aiVehicleModel")?.value || "").trim() || "your vehicle";
-  const vtype = $("#aiVehicleType")?.value === "bike" ? "bike" : "car";
-  const box = $("#aiResult");
-  if (!problem) {
-    if (box) { box.hidden = true; box.classList.add("hidden"); }
-    showToast("Please describe the problem first.");
-    return;
-  }
-  const p = problem.toLowerCase();
-  const tips = [];
-  if (/brake|brakes|squeal|stopping/.test(p)) tips.push("Avoid hard braking and inspect brake pad thickness, discs and brake fluid level before driving far.");
-  if (/battery|start|starting|crank|ignition/.test(p)) tips.push("Check battery terminals for corrosion and tightness; try a jump-start and have the alternator charging rate tested.");
-  if (/heat|overheat|temperature|coolant|steam/.test(p)) tips.push("Pull over safely, switch off the engine and let it cool completely before opening the radiator cap; check coolant level for leaks.");
-  if (/vibrat|shake|steering|balance|tyre|tire/.test(p)) tips.push("Check tyre pressures and sidewall damage, and have wheel balancing and alignment inspected.");
-  if (/ac|air condition|cooling|blowing/.test(p)) tips.push("Check cabin air filter and AC compressor engagement; low refrigerant usually indicates a leak that needs pressure testing.");
-  if (/oil|smoke|leak/.test(p)) tips.push("Check engine oil level on the dipstick and look under the car for fresh leaks; blue exhaust smoke suggests oil burning.");
-  if (!tips.length) tips.push("Note when the symptom happens (cold start, idle, acceleration, braking) and share this with a verified mechanic for accurate diagnosis.");
-  const html = `<b>Preliminary guidance for ${escapeHtml(model)} (${vtype})</b>
-    <p style="margin:8px 0"><b>Reported issue:</b> ${escapeHtml(problem)}</p>
-    <ul style="margin:6px 0 10px 18px;padding:0">${tips.map(t => `<li style="margin-bottom:4px">${escapeHtml(t)}</li>`).join("")}<li>Book an inspection with an approved mechanic below if the issue persists or warning lights are on.</li></ul>
-    <small class="muted">Demo guidance generated in your browser (not a substitute for a physical inspection).</small>
-    <div class="button-row" style="margin-top:10px"><button class="btn btn-primary" type="button" id="aiToBookingBtn">Book a mechanic</button><button class="btn btn-danger" type="button" data-page="emergency">Roadside emergency</button></div>`;
-  if (box) {
-    box.innerHTML = html;
-    box.hidden = false;
-    box.classList.remove("hidden");
-    box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  const input = $("#aiProblem");
+  const q = (input?.value || "").trim();
+  if (!q) { showToast("Sawaal likhein / Type your question first."); input?.focus(); return; }
+  appendAiExchange(q);
+  if (input) { input.value = ""; input.focus(); }
+});
+$("#aiProblem")?.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    $("#aiForm")?.requestSubmit ? $("#aiForm").requestSubmit() : $("#aiForm")?.dispatchEvent(new Event("submit", { cancelable: true }));
   }
 });
 document.addEventListener("click", (event) => {
-  if (event.target.closest("#aiToBookingBtn")) {
-    const problem = ($("#aiProblem")?.value || "").trim();
-    showPage("booking");
-    if (problem && $("#bookingProblem")) $("#bookingProblem").value = problem;
+  const chip = event.target.closest("[data-ai-q]");
+  if (chip) {
+    const input = $("#aiProblem");
+    if (input) input.value = chip.dataset.aiQ || "";
+    $("#aiForm")?.requestSubmit ? $("#aiForm")?.requestSubmit() : $("#aiForm")?.dispatchEvent(new Event("submit", { cancelable: true }));
+    return;
   }
-});
-
-$("#aiVehicleSelect")?.addEventListener("change", (event) => {
-  const vehicle = state.vehicles.find((item) => String(item.id || item._id) === event.target.value);
-  if (!vehicle) return;
-  $("#aiVehicleType").value = String(vehicle.type || "").toLowerCase();
-  $("#aiVehicleModel").value = `${vehicle.make || ""} ${vehicle.model || ""}`.trim();
+  if (event.target.closest("[data-ai-book]") || event.target.closest("#aiToBookingBtn")) {
+    const lastUserQ = $("#aiChatLog .ai-bubble-user:last-of-type")?.textContent || "";
+    showPage("booking");
+    if (lastUserQ && $("#bookingProblem")) $("#bookingProblem").value = lastUserQ;
+  }
 });
 
 $("#profileForm")?.addEventListener("submit", async (event) => {
@@ -1204,7 +1573,7 @@ $("#themeSelect")?.addEventListener("change", (event) => applyTheme(event.target
 $("#languageToggle")?.addEventListener("click", () => applyLanguage(state.language === "en" ? "ur" : "en"));
 $("#heroLangToggle")?.addEventListener("click", () => applyLanguage(state.language === "en" ? "ur" : "en"));
 $("#languageSelect")?.addEventListener("change", (event) => applyLanguage(event.target.value));
-$("#notificationsButton")?.addEventListener("click", () => { showPage("profile"); showToast("Notification preferences are saved in Profile (on this device)."); });
+$("#notificationsButton")?.addEventListener("click", () => { showPage("profile"); setTimeout(() => $("#notificationForm")?.scrollIntoView({ behavior: "smooth", block: "center" }), 200); showToast("Notification preferences are in Profile → Notifications (saved on this device)."); });
 
 $("#walletTopupForm")?.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -1330,7 +1699,7 @@ function adminDate(ts) {
 
 function adminStatus(value) {
   const text = String(value || "pending");
-  const cls = ["approved", "successful", "paid", "accepted", "completed", "active"]
+  const cls = ["approved", "successful", "paid", "accepted", "completed", "active", "finance access", "automatic", "owner / admin", "sample"]
     .includes(text.toLowerCase()) ? "success"
     : ["rejected", "failed", "declined", "refunded"].includes(text.toLowerCase()) ? "cancelled"
     : "pending";
@@ -1360,17 +1729,24 @@ async function adminApi(path, options = {}) {
 }
 
 function setAdminTab(tab) {
+  if (!document.getElementById("adminView-" + tab)) tab = "overview";
   $$(".admin-tab").forEach((button) => button.classList.toggle("active", button.dataset.adminTab === tab));
   $$(".admin-panel").forEach((panel) => panel.classList.toggle("active", panel.id === "adminView-" + tab));
   state.adminTab = tab;
+  try { sessionStorage.setItem("aa_admin_tab", tab); } catch (e) {}
   loadAdminTab(tab);
 }
 
 async function loadAdminTab(tab) {
   if (!state.isAdmin) {
-    adminUnavailable($("#page-admin .admin-content"));
+    try { await refreshMe(); } catch (e) {}
+  }
+  if (!state.isAdmin) {
+    showToast("Admin Dashboard open karne ke liye Admin button dabayein.");
+    renderPageUI("home");
     return;
   }
+  if (!document.getElementById("adminView-" + tab)) tab = "overview";
   const loaders = {
     overview: loadAdminOverview, wallet: loadAdminWallet, revenue: loadAdminRevenue,
     transfers: loadAdminTransfers, marketplace: loadAdminMarketplace, bookings: loadAdminBookings,
@@ -1386,13 +1762,13 @@ async function loadAdminOverview() {
   try {
     const data = await adminApi("/api/admin/overview");
     target.innerHTML = [
-      adminKpi("Total users", data.totalUsers ?? 0),
-      adminKpi("Mechanics", data.mechanics ?? 0, "Approved providers"),
-      adminKpi("Sellers", data.sellers ?? 0, "Users with ads"),
-      adminKpi("Active ads", data.activeAds ?? 0, `${data.pendingAds ?? 0} pending review`),
-      adminKpi("Active bookings", data.activeBookings ?? 0, `${data.pendingBookings ?? 0} pending requests`),
-      adminKpi("Total AutoAidra revenue", adminMoney(data.totalRevenue)),
-      adminKpi("Pending payments", adminMoney(data.pendingPayments)),
+      adminKpi("Total users", data.totalUsers ?? 0, "Accounts on this device"),
+      adminKpi("Approved mechanics", data.mechanics ?? 0, "Real registered mechanics only"),
+      adminKpi("Sellers with live ads", data.sellers ?? 0, "Non-sample listings"),
+      adminKpi("Active marketplace ads", data.activeAds ?? 0, `${data.pendingAds ?? 0} pending review · Real listings only`),
+      adminKpi("Active mechanic bookings", data.activeBookings ?? 0, `${data.pendingBookings ?? 0} pending requests`),
+      adminKpi("Total AutoAidra revenue", adminMoney(data.totalRevenue), "Real collected fees only"),
+      adminKpi("Pending payments", adminMoney(data.pendingPayments), "Unpaid fees awaiting collection"),
       adminKpi("Pending bank settlements", adminMoney(data.pendingSettlements), `${data.pendingTransfers ?? 0} transfers in progress`)
     ].join("");
   } catch (error) {
@@ -1483,9 +1859,10 @@ async function loadAdminRevenue() {
     const data = await adminApi("/api/admin/revenue?range=" + encodeURIComponent(state.adminRevenueRange));
     const sources = data.sources || {};
     const totals = data.totals || {};
-    const rangeTotal = (sources.carAds || 0) + (sources.partsAds || 0) + (sources.mechanicBookings || 0);
+    const rangeTotal = (sources.carAds || 0) + (sources.bikeAds || 0) + (sources.partsAds || 0) + (sources.mechanicBookings || 0);
     statsEl.innerHTML = [
       adminKpi("Car ads", adminMoney(sources.carAds), data.fees?.carAdFeeLabel || "Rs. 500 fixed"),
+      adminKpi("Bike ads", adminMoney(sources.bikeAds), data.fees?.carAdFeeLabel || "Rs. 500 fixed"),
       adminKpi("Parts ads", adminMoney(sources.partsAds), data.fees?.partAdFeeLabel || "3% of listed price"),
       adminKpi("Mechanic bookings", adminMoney(sources.mechanicBookings), `${data.fees?.bookingFeePercent ?? 2}% booking fee`),
       adminKpi("Total for selection", adminMoney(rangeTotal))
@@ -1516,6 +1893,7 @@ async function loadAdminTransfers() {
   statsEl.innerHTML = `<div class="notice">Loading…</div>`;
   try {
     const data = await adminApi("/api/admin/transfers");
+    state.adminTransferData = data;
     statsEl.innerHTML = [
       adminKpi("Total earned revenue", adminMoney(data.totalEarned)),
       adminKpi("Available for transfer", adminMoney(data.availableForTransfer)),
@@ -1533,12 +1911,16 @@ async function loadAdminTransfers() {
         <p class="notice">This provider uses automatic settlements. Manual Transfer to Bank requests are not used.</p>`;
     } else {
       const isFinanceStaff = data.canRequestTransfer !== false;
-      const canRequest = isFinanceStaff && Boolean(data.linkedAccount) && Number(data.availableForTransfer) > 0;
+      const canOpenModal = isFinanceStaff;
       actionEl.innerHTML = `<h3>Manual settlement request</h3>
         <p class="muted">Request a transfer from the available AutoAidra revenue to the linked business bank account.</p>
-        ${!isFinanceStaff ? `<p class="notice">Transfer to Bank is available to authorized finance staff only.</p>` : canRequest ? "" : `<p class="notice">${data.linkedAccount ? "No amount is available for transfer yet." : "Link a business bank account in Settings before requesting a transfer."}</p>`}
-        <button class="btn btn-primary" id="adminTransferOpenBtn" type="button" ${canRequest ? "" : "disabled"}>Transfer to Bank</button>
-        <p class="muted" style="margin-top:8px">Transfer requests and their status (Pending, Processing, Successful, Failed) are recorded here.</p>`;
+        ${!isFinanceStaff ? `<p class="notice">Transfer to Bank is available to authorized finance staff only.</p>` : Number(data.availableForTransfer) > 0 ? "" : `<p class="notice">${data.linkedAccount ? "Available revenue for transfer is Rs. 0 right now (no paid fees collected yet). Button will still open so you can check details." : "No bank account linked yet — open Settings below to link one."}</p>`}
+        <div class="admin-quick-row">
+          <button class="btn btn-primary" id="adminTransferOpenBtn" type="button" ${canOpenModal ? "" : "disabled"}>Transfer to Bank</button>
+          <button class="btn btn-soft" data-admin-tab="settings" type="button">Bank Account Settings</button>
+          <button class="btn btn-soft" data-admin-tab="revenue" type="button">View Revenue</button>
+        </div>
+        <p class="muted" style="margin-top:8px">Transfer requests and their status (Pending, Processing, Successful, Failed) are recorded here. (Frontend demo — no real bank transfer happens.)</p>`;
     }
     if (!data.history?.length) adminEmpty(historyEl, "No bank transfers yet.");
     else {
@@ -1568,9 +1950,13 @@ async function loadAdminMarketplace() {
     if (!ads.length) { adminEmpty(target, "No ads in this category."); return; }
     target.innerHTML = ads.map((ad) => {
       const rerun = ad.rerunPaid ? `<small>Paid rerun${ad.rerunOf ? " of " + escapeHtml(ad.rerunOf) : ""}</small>` : "<small>Initial listing</small>";
+      const statusBadges = ad.isSample ? `${adminStatus("sample")}` : adminStatus(ad.paymentStatus);
+      const feeLine = ad.isSample
+        ? `<small>Listed price ${escapeHtml(adminMoney(ad.listedPrice))} · Sample browse item (Rs. 0 fee counted in revenue)</small>`
+        : `<small>Listed price ${escapeHtml(adminMoney(ad.listedPrice))} · Fee ${escapeHtml(adminMoney(ad.fee))} (${escapeHtml(ad.feeLabel)})</small>`;
       return `<div class="admin-item">
-        <div class="admin-item-head"><strong>${escapeHtml(ad.title)}</strong><span>${escapeHtml(ad.category === "car" ? "Car ad" : "Part ad")} ${adminStatus(ad.paymentStatus)}</span></div>
-        <small>Listed price ${escapeHtml(adminMoney(ad.listedPrice))} · Fee ${escapeHtml(adminMoney(ad.fee))} (${escapeHtml(ad.feeLabel)})</small>
+        <div class="admin-item-head"><strong>${escapeHtml(ad.title)}</strong><span>${escapeHtml(ad.category === "bike" ? "Bike ad" : ad.category === "part" ? "Part ad" : "Car ad")} ${statusBadges}</span></div>
+        ${feeLine}
         <small>Owner ${escapeHtml(ad.ownerEmail)} · Expires ${escapeHtml(ad.expiresAt ? adminDate(ad.expiresAt) + (ad.expired ? " (expired)" : "") : "Not set")}</small>
         ${rerun}
         <div class="admin-item-head"><span>Review: ${adminStatus(ad.reviewStatus)}</span>
@@ -1619,8 +2005,9 @@ async function loadAdminStaff() {
     if (!data.roles?.length) adminEmpty(rolesEl, "No staff roles recorded.");
     else {
       rolesEl.innerHTML = data.roles.map((item) => `<div class="admin-item">
-        <div class="admin-item-head"><strong>${escapeHtml(item.name || item.email)}</strong>${item.canFinance ? adminStatus("finance access") : adminStatus("standard")}</div>
-        <small>${escapeHtml(item.role)} · ${escapeHtml(item.email)}</small>
+        <div class="admin-item-head"><strong>${escapeHtml(item.name || item.email)}</strong><span>${adminStatus(item.role || "staff")}${item.canFinance ? " " + adminStatus("finance access") : ""}</span></div>
+        <small>${escapeHtml(item.email)}</small>
+        ${!item.isOwner ? `<div class="admin-actions"><button type="button" class="danger" data-admin-staff-remove="${escapeHtml(item.email)}">Remove access</button></div>` : `<small>Owner — full access (protected)</small>`}
       </div>`).join("");
     }
     if (!data.activity?.length) adminEmpty(activityEl, "No staff activity yet.");
@@ -1644,7 +2031,7 @@ async function loadAdminSettings() {
     const data = await adminApi("/api/admin/settings");
     const fees = data.fees || {};
     feesEl.innerHTML = [
-      adminKpi("Car ad fee", fees.carAdFeeLabel || "Rs. 500 fixed", "Fixed fee per car listing"),
+      adminKpi("Car / Bike ad fee", fees.carAdFeeLabel || "Rs. 500 fixed", "Fixed fee per car or bike listing"),
       adminKpi("Car part ad fee", fees.partAdFeeLabel || "3% of listed price", "Of the listed price"),
       adminKpi("Ad rerun fee", fees.rerunFeeLabel || "3% of listed price", "Of the listed price"),
       adminKpi("Mechanic booking fee", `${fees.bookingFeePercent ?? 2}%`, "Of the booking amount")
@@ -1686,8 +2073,9 @@ function adminParseMoney(text) {
 }
 
 function openAdminTransferModal() {
-  const available = adminParseMoney($("#adminTransferStats .admin-kpi:nth-child(2) b")?.textContent);
-  const account = $("#adminTransferStats .admin-kpi:nth-child(4) b")?.textContent || "Not configured yet";
+  const info = state.adminTransferData || {};
+  const available = Number.isFinite(Number(info.availableForTransfer)) ? Number(info.availableForTransfer) : adminParseMoney($("#adminTransferStats .admin-kpi:nth-child(2) b")?.textContent);
+  const account = info.linkedAccount || $("#adminTransferStats .admin-kpi:nth-child(4) b")?.textContent || "Not configured yet";
   $("#adminTransferAvailable").textContent = adminMoney(available);
   $("#adminTransferAccount").textContent = account;
   $("#adminTransferAmount").value = "";
@@ -1750,6 +2138,15 @@ document.addEventListener("click", (event) => {
     return;
   }
 
+  const removeStaffBtn = event.target.closest("[data-admin-staff-remove]");
+  if (removeStaffBtn) {
+    adminApi("/api/admin/staff/remove", {
+      method: "POST", body: { email: removeStaffBtn.dataset.adminStaffRemove },
+      busyButton: removeStaffBtn, busyLabel: "Removing…"
+    }).then(() => { showToast("Staff access removed."); loadAdminStaff(); })
+      .catch((error) => showToast(errorMessage(error, ADMIN_UNAVAILABLE)));
+    return;
+  }
   if (event.target.closest("#adminTransferOpenBtn")) { openAdminTransferModal(); return; }
   if (event.target.closest("#adminTransferBackBtn")) { setAdminTransferStep(1); return; }
   if (event.target.closest("#adminTransferConfirmBtn")) {
@@ -1786,7 +2183,53 @@ $$("#adminAdFilters .admin-chip").forEach((chip) => chip.addEventListener("click
   loadAdminMarketplace();
 }));
 
-$("#adminRefreshBtn")?.addEventListener("click", () => loadAdminTab(state.adminTab));
+$("#adminRefreshBtn")?.addEventListener("click", async (event) => {
+  const btn = event.currentTarget;
+  const oldText = btn.textContent;
+  btn.disabled = true; btn.textContent = "Refreshing…";
+  try {
+    await refreshMe();
+    if (!state.isAdmin) { showPage("home"); return; }
+    await loadAdminTab(state.adminTab || "overview");
+    showToast("Dashboard refreshed.");
+  } catch (e) {
+    showToast("Refresh failed: " + (e?.message || "try again"));
+  } finally {
+    btn.disabled = false; btn.textContent = oldText || "Refresh";
+  }
+});
+
+$("#adminStaffRole")?.addEventListener("change", (e) => {
+  const role = e.target.value;
+  const cb = $("#adminStaffCanFinance");
+  if (cb) cb.checked = role === "Finance staff" || role === "Admin";
+});
+
+$("#adminStaffForm")?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const btn = event.currentTarget.querySelector('button[type="submit"]');
+  const msgEl = $("#adminStaffMessage");
+  try {
+    const res = await adminApi("/api/admin/staff", {
+      method: "POST",
+      body: {
+        name: $("#adminStaffName").value.trim(),
+        email: $("#adminStaffEmail").value.trim(),
+        role: $("#adminStaffRole").value,
+        canFinance: $("#adminStaffCanFinance").checked
+      },
+      busyButton: btn, busyLabel: "Saving…"
+    });
+    setMsg("#adminStaffMessage", (res.message || "Saved.") + " They can now open Admin with their own Gmail.", true);
+    showToast("Team member saved.");
+    $("#adminStaffEmail").value = ""; $("#adminStaffName").value = "";
+    loadAdminStaff();
+  } catch (error) {
+    const m = errorMessage(error, ADMIN_UNAVAILABLE);
+    if (msgEl) { msgEl.textContent = m; msgEl.className = "auth-message error"; }
+    showToast(m);
+  }
+});
 $("#adminWalletSearch")?.addEventListener("input", (event) => {
   state.adminWalletSearch = event.target.value.trim();
   clearTimeout(window.__adminWalletTimer);
@@ -1850,7 +2293,7 @@ $("#adminTransferForm")?.addEventListener("submit", (event) => {
 function moneyRs(n){ const v = Number(n||0); return "Rs. " + (Number.isFinite(v) ? v.toLocaleString(undefined,{maximumFractionDigits:2}) : "0"); }
 function setMsg(id, text, ok){ const el=$(id); if(!el) return; el.textContent=text||""; el.className="auth-message " + (ok===true?"success":ok===false?"error":""); }
 function listingFeeFor(category, price, fees = state.fees){
-  if (category === "car") return Math.round(Number(fees?.carAdFeeFixed ?? 500) * 100) / 100;
+  if (category === "car" || category === "bike") return Math.round(Number(fees?.carAdFeeFixed ?? 500) * 100) / 100;
   const pct = Number(fees?.partAdFeePercent ?? 3);
   return Math.round((Number(price||0) * pct) / 100 * 100) / 100;
 }
@@ -1863,9 +2306,12 @@ function bookingFeeFor(amount, fees = state.fees){
   return Math.round((Number(amount||0) * pct) / 100 * 100) / 100;
 }
 function listingFeeLabel(category, fees = state.fees){
-  return category === "car"
+  return (category === "car" || category === "bike")
     ? `Rs. ${Number(fees?.carAdFeeFixed ?? 500)} fixed`
     : `${Number(fees?.partAdFeePercent ?? 3)}% of listed price`;
+}
+function adCategoryLabel(category){
+  return category === "bike" ? "Bike" : category === "part" ? "Car part" : "Car";
 }
 
 function readFilesAsDataUrls(input){
@@ -1916,22 +2362,23 @@ function closePaymentConfirm(result){
 }
 $("#paymentConfirmCancel")?.addEventListener("click", () => closePaymentConfirm(false));
 $("#paymentConfirmOk")?.addEventListener("click", () => closePaymentConfirm(true));
-$("#paymentConfirmModal")?.addEventListener("click", (e) => {
-  if (e.target === $("#paymentConfirmModal") || e.target.closest("[data-close]")) closePaymentConfirm(false);
-});
 function updateListingTypeFields(){
-  const isCar = ($("#listingType")?.value || "car") === "car";
-  $("#listingCarFields")?.classList.toggle("hidden", !isCar);
-  $("#listingPartFields")?.classList.toggle("hidden", isCar);
+  const category = $("#listingType")?.value || "car";
+  const isVehicle = category === "car" || category === "bike";
+  $("#listingCarFields")?.classList.toggle("hidden", !isVehicle);
+  $("#listingPartFields")?.classList.toggle("hidden", isVehicle);
+  const titleInput = $("#listingTitle");
+  if (titleInput) titleInput.placeholder = category === "bike" ? "e.g. Honda CG 125 2022" : category === "part" ? "e.g. Brake pads" : "e.g. Honda Civic 2018";
+  const modelInput = $("#listingModel");
+  if (modelInput) modelInput.placeholder = category === "bike" ? "e.g. CG 125 / CD 70" : "e.g. Civic";
 }
 function updateListingFeePreview(){
-  const isCar = ($("#listingType")?.value || "car") === "car";
-  const category = isCar ? "car" : "part";
+  const category = $("#listingType")?.value || "car";
   const price = Number($("#listingPrice")?.value || 0);
   const fee = listingFeeFor(category, price);
   const label = listingFeeLabel(category);
   const out = $("#listingFeePreview");
-  if(out) out.value = price>0 || isCar ? `${moneyRs(fee)} (${label})` : "";
+  if(out) out.value = price>0 || category !== "part" ? `${moneyRs(fee)} (${label})` : "";
   const notice = $("#listingFeeNotice");
   if(notice) notice.textContent = `Listing fee (${label}): ${moneyRs(fee)}. You will confirm payment before publishing.`;
   updateListingTypeFields();
@@ -2013,7 +2460,7 @@ function renderMyAds(){
       const fee = Number(ad.fee || listingFeeFor(ad.category, ad.listedPrice));
       const rerunFee = rerunFeeFor(ad.listedPrice);
       return `<div class="admin-item">
-        <div class="admin-item-head"><div><b>${escapeHtml(ad.title||"Listing")}</b><div class="muted small">${escapeHtml(ad.category==="part"?"Car part":"Car")} · ${moneyRs(ad.listedPrice)}</div></div><span class="status ${st.cls}">${st.label}</span></div>
+        <div class="admin-item-head"><div><b>${escapeHtml(ad.title||"Listing")}</b><div class="muted small">${escapeHtml(adCategoryLabel(ad.category))} · ${moneyRs(ad.listedPrice)}</div></div><span class="status ${st.cls}">${st.label}</span></div>
         <div class="admin-item-meta"><span>Listing fee: ${moneyRs(fee)} (${escapeHtml(listingFeeLabel(ad.category))})</span><span>Payment: ${escapeHtml(ad.paymentStatus||"pending")}</span><span>Review: ${escapeHtml(ad.reviewStatus||"pending")}</span>${ad.rerunPaid?'<span>Rerun paid</span>':''}</div>
         <div class="button-row" style="margin-top:10px">
           ${ad.paymentStatus!=="paid" ? `<button class="btn btn-primary" type="button" data-pay-ad="${escapeHtml(ad.id)}" data-fee="${escapeHtml(String(fee))}" data-category="${escapeHtml(ad.category||"car")}" data-title="${escapeHtml(ad.title||'Listing')}">Pay fee (${moneyRs(fee)})</button>` : ""}
@@ -2059,14 +2506,14 @@ function renderPublicListings(){
   });
   box.innerHTML = list.length ? list.map(a => `<div class="admin-item">
     <div style="display:flex;gap:12px;align-items:flex-start">
-      ${a.images && a.images[0] ? `<img src="${escapeHtml(a.images[0])}" alt="" style="width:88px;height:68px;object-fit:cover;border-radius:10px;flex-shrink:0">` : `<div style="width:88px;height:68px;border-radius:10px;background:rgba(7,33,90,.08);display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0">${a.category === "part" ? "🔩" : "🚗"}</div>`}
+      ${a.images && a.images[0] ? `<img src="${escapeHtml(a.images[0])}" alt="" style="width:88px;height:68px;object-fit:cover;border-radius:10px;flex-shrink:0">` : `<div style="width:88px;height:68px;border-radius:10px;background:rgba(7,33,90,.08);display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0">${a.category === "part" ? "🔩" : a.category === "bike" ? "🏍️" : "🚗"}</div>`}
       <div style="flex:1;min-width:0">
         <div class="admin-item-head"><strong>${escapeHtml(a.title)}</strong><b>${moneyRs(a.listedPrice)}</b></div>
-        <div class="muted small">${a.category === "part" ? "Car part" : "Car"} · Listed by ${escapeHtml(a.ownerEmail || "seller")}</div>
+        <div class="muted small">${adCategoryLabel(a.category)} · Listed by ${escapeHtml(a.ownerEmail || "seller")}</div>
       </div>
     </div>
     ${a.description ? `<div class="muted small" style="margin-top:6px;white-space:pre-line">${escapeHtml(a.description.slice(0, 320))}</div>` : ""}
-  </div>`).join("") : '<div class="empty-state compact">No active listings match your search.</div>';
+  </div>`).join("") : `<div class="empty-state compact">${(q || filter !== "all") ? "No active listings match your search/filter." : "No listings added yet. Only real listings added by sellers appear here — tap + Sell to add one."}</div>`;
 }
 $("#marketplaceSearch")?.addEventListener("input", renderPublicListings);
 $("#marketplaceFilter")?.addEventListener("change", renderPublicListings);
@@ -2088,7 +2535,7 @@ async function loadOrders(){
     if (adsEl) adsEl.innerHTML = list.length ? list.map(ad => {
       const st = adStatusInfo(ad);
       return `<div class="admin-item">
-        <div class="admin-item-head"><div><b>${escapeHtml(ad.title || "Listing")}</b><div class="muted small">${escapeHtml(ad.category === "part" ? "Car part" : "Car")} · ${moneyRs(ad.listedPrice)}</div></div><span class="status ${st.cls}">${st.label}</span></div>
+        <div class="admin-item-head"><div><b>${escapeHtml(ad.title || "Listing")}</b><div class="muted small">${escapeHtml(adCategoryLabel(ad.category))} · ${moneyRs(ad.listedPrice)}</div></div><span class="status ${st.cls}">${st.label}</span></div>
         <div class="admin-item-meta"><span>Listing fee: ${moneyRs(ad.fee)}</span><span>Payment: ${escapeHtml(ad.paymentStatus || "pending")}</span></div>
       </div>`;
     }).join("") : '<div class="empty-state compact">No marketplace listings yet.</div>';
@@ -2252,7 +2699,7 @@ $("#listingForm")?.addEventListener("submit", async (event) => {
     body: `Your ad will be published after you confirm this demo wallet payment. ${images.length ? images.length + " image(s) will be uploaded with this listing." : "No images selected."}`,
     label: `Listing fee (${listingFeeLabel(category)})`,
     amount: fee,
-    meta: `Listing: ${escapeHtml(title)} (${category === "car" ? "Car" : "Car Part"})<br>Entered price: ${moneyRs(price)}<br>Wallet balance: ${moneyRs(balance)}${balance < fee ? "<br><b>Insufficient balance. Add money before confirming.</b>" : ""}`,
+    meta: `Listing: ${escapeHtml(title)} (${adCategoryLabel(category)})<br>Entered price: ${moneyRs(price)}<br>Wallet balance: ${moneyRs(balance)}${balance < fee ? "<br><b>Insufficient balance. Add money before confirming.</b>" : ""}`,
     okLabel: balance < fee ? "Add Money" : "Confirm and publish",
     cancelLabel: "Cancel"
   });
@@ -2375,13 +2822,22 @@ renderWallet();
 renderProviders();
 updateListingFeePreview();
 
+// Inject a visible Back button + Home shortcut at the top of every page (except Home)
+(function injectPageBackBars() {
+  $$("section.page").forEach((sec) => {
+    if (sec.id === "page-home" || sec.querySelector(".page-back-bar")) return;
+    const bar = document.createElement("div");
+    bar.className = "page-back-bar";
+    bar.innerHTML = '<button type="button" class="page-back-btn" data-back-page="1"><svg class="icon" viewBox="0 0 24 24" style="width:16px;height:16px" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg><span>Back</span></button><button type="button" class="page-home-link" data-page="home">Home</button>';
+    sec.insertBefore(bar, sec.firstChild);
+  });
+})();
+
 initSession();
 
-document.addEventListener("click", (event) => {
-  const btn = event.target.closest("[data-demo-fill]");
-  if (!btn) return;
-  const [email, pass] = String(btn.dataset.demoFill || "").split("|");
-  if ($("#authEmail")) $("#authEmail").value = email || "";
-  if ($("#authPassword")) $("#authPassword").value = pass || "";
-  setAuthMessage("Demo credentials filled. Click Log in.", "success");
+$("#authAccountTypeBack")?.addEventListener("click", async () => {
+  try { await api("/api/auth/sign-out", { method: "POST" }); } catch {}
+  state.user = null;
+  state.isAdmin = false;
+  startAuth("login");
 });

@@ -1,51 +1,94 @@
-**Live Website:** https://tehreem123-says.github.io/autoaidra/
+**Live Website:** https://autoaidra.surge.sh
 
-# AutoAidra — Frontend-Only Website
+Mirror (GitHub Pages): https://tehreem123-says.github.io/autoaidra/
 
-AutoAidra is now a **100% frontend static website**. There is **no backend**, no database server, no Python/Node requirement, and no local server needed.
+Source code repository: https://github.com/tehreem123-says/autoaidra
 
-## How to run
+# AutoAidra — Frontend-Only Static Website (No Backend)
 
-1. Extract the ZIP completely (right-click → **Extract All...** on Windows so all files stay in one folder).
-2. Double-click **`index.html`** to open it in Chrome, Edge, Firefox or Safari.
-   - Works directly from `file://` — nothing to install and nothing to start.
-   - You can also upload this folder as-is to any static host (Netlify, Vercel, GitHub Pages, cPanel, etc.).
+AutoAidra is a **100% frontend static website**. There is **no backend**, no Python/Node server, no database server, and no localhost `/api` calls. All data is stored in your browser's `localStorage`.
 
-## Demo accounts
+## How to open
 
-Login uses **Gmail + password only** (no OTP, no verification email, no email link). You can also click **Get started** on the welcome screen to create your own new Gmail account, then choose your account type.
+1. Open **https://autoaidra.surge.sh** in any browser (mobile or PC), **or**
+2. Open the mirror: **https://tehreem123-says.github.io/autoaidra/**, **or**
+3. Download and extract the ZIP and double-click **`index.html`** (works directly on `file://`).
+4. You can host this folder on any static host (Surge, GitHub Pages, Netlify, Vercel, etc.) — nothing to build or install.
 
-Quick-fill buttons for Admin and Mechanic are shown right on the login screen.
+> **Note on syncing:** Because there is no server, each phone/browser keeps its own local data (`localStorage`). A booking or staff member added on one phone does not automatically appear on another phone.
 
-| Role | Gmail | Password | Where it opens |
-|---|---|---|---|
-| **Admin** | `tehreemramzan14@gmail.com` | `admin1234` | Admin Dashboard (8 tabs) |
-| **Mechanic / Provider** (pre-approved) | `ahmed.motors@gmail.com` | `mechanic123` | Service Provider workspace |
-| Mechanic 2 (pre-approved) | `cityautoservice@gmail.com` | `mechanic123` | Service Provider workspace |
-| Mechanic 3 (pre-approved) | `islamabadgarage@gmail.com` | `mechanic123` | Service Provider workspace |
-| **Seller** (pre-loaded with sample active ads) | `deals.autoparts@gmail.com` | `seller123` | Seller Dashboard |
+## Admin & Mechanic — Direct Button Open (No Password Required)
 
-To test the full booking loop on one computer: log in as a customer and book a mechanic (e.g. Ahmed Motors Workshop) → sign out → log in as `ahmed.motors@gmail.com` (`mechanic123`) and **Accept** the request → sign out → log back in as the customer and **Pay fee** (2%) from the wallet.
+- On the welcome screen, header, and Profile page, simply tap **Admin** or **Mechanic** button.
+- It opens the respective dashboard **directly** — no login/signup form, password, or credential box needed.
+- The old **"Demo accounts (saved on this device)"** box and the **Use Admin / Use Mechanic login** buttons have been **deleted completely**.
 
-## How data & payments work (frontend demo)
+## Boss / Team Access (Boss ko aapki Gmail ki zaroorat nahi)
 
-- All data (users, sessions, vehicles, wallet balance and transactions, bookings, marketplace ads, provider applications, rental requests, admin settings) is saved in your browser's **`localStorage`** under this device/browser.
-- Accounts created or actions taken in one browser profile are visible to the other logins **in that same browser profile**. Different devices or different browsers keep their own separate demo data.
-- **Demo wallet only:** "Add Money" adds demo balance without charging any real card or bank account. Bank transfers, settlements and payouts in the Admin dashboard are demo records — no real money moves and nothing is paid out externally.
-- Fees (editable by Admin in **Admin → Settings**):
-  - **Car ad:** Rs. 500 fixed
-  - **Car Part ad:** 3% of listed price
-  - **Ad rerun:** 3% of listed price (for expired ads)
-  - **Mechanic booking fee:** 2% of estimated repair amount — charged **only after** the mechanic accepts **and** the customer confirms payment in the on-screen confirmation modal (never a browser popup).
-- Marketplace ads go live publicly only after **fee paid + admin approval**.
-- Homepage shows the 4 main services: **Car Repair & Maintenance**, **Roadside Assistance**, **Buy & Sell**, and **Rent a Car** (Regular Rentals + Baraat Packages are tabs inside Rent a Car).
-- English / اردو (Urdu RTL) and Light / Dark mode are supported and remembered on the device.
+1. **Easiest way:** Boss or any team member opens `https://autoaidra.surge.sh` on their own phone/laptop and taps the **Admin** button. Dashboard opens immediately.
+2. **Using their own Gmail:** Open **Admin Dashboard → Staff → Boss & team access**, enter their name and Gmail (`name@gmail.com`), choose role (Admin / Finance staff / Support staff) and whether they can access bank transfers/settings, and click **Save team member**.
+   - They can then **Sign up** on their device with that Gmail + their own password, then **Log in** — they land directly on the Admin Dashboard.
+   - If their Gmail already has an account, logging in with it also opens Admin Dashboard.
+   - You can remove their access anytime with **Remove access**.
+   - Owner Gmail `tehreemramzan14@gmail.com` always has full access (protected, cannot be removed).
 
-## Files included
+## Accounts & Login (Gmail + password only)
 
-- `index.html` — all pages, auth screens and modals
-- `style.css` — AutoAidra styling, responsive layout, dark theme and RTL support
-- `local-api.js` — browser-side data layer (`localStorage` database, auth, wallet, fees, bookings, marketplace, rentals, admin)
-- `script.js` — UI logic and rendering
-- `assets/` — AutoAidra logos
-- `package.json` — metadata only (no dependencies, no start server script)
+Login uses **Gmail + password only** (no OTP, no email verification link).
+- **Get started** = Sign up (Full Name, Gmail, Password, Confirm Password) → then Log in.
+- **Log in** = existing account.
+- Role routing after login: Customer → Home, Mechanic → Provider dashboard, Seller → Seller dashboard, Admin/staff → Admin dashboard.
+
+| Purpose | Gmail | Password |
+|---|---|---|
+| Owner Admin (form login, optional) | `tehreemramzan14@gmail.com` | `admin1234` |
+| Seller (form login, optional) | `deals.autoparts@gmail.com` | `seller123` |
+
+*(You can always skip form login for Admin/Mechanic by tapping the direct **Admin** or **Mechanic** button.)*
+
+## Mechanics & Payments — Zero Fake Records
+
+- The 3 pre-seeded demo mechanics (`ahmed.motors@gmail.com`, `cityautoservice@gmail.com`, `islamabadgarage@gmail.com`) have been **removed** from new data and are automatically cleaned out of existing browsers on page load.
+- **Nearby Providers** only shows real mechanics who signed up as **Mechanic**, submitted their workshop application, and were **approved** by Admin.
+- The one-click **Mechanic** workspace button opens a private mechanic workspace for testing and **never** adds a fake mechanic to Nearby Providers.
+- **Zero fake bookings or payments:**
+  - Until a real mechanic is registered and approved, **Mechanic bookings = 0**, **Active bookings = 0**, **Pending payments = Rs. 0**, **Revenue = Rs. 0**, and **Bank transfers = 0 records**.
+  - Any old/orphan bookings without a real registered mechanic are removed automatically.
+  - **No pre-added cars or sample ads:** Pre-seeded sample cars/listings (Toyota Corolla, Honda Civic, Honda CG 125, Brake pads) are completely removed from Buy & Sell — both on fresh installs and by cleaning old `localStorage` on page load. Only real listings created by sellers appear.
+  - **No pre-added rental cars:** Pre-added cars in **Rent a Car** (Toyota Corolla, Honda Civic, Suzuki Alto, Toyota Hiace) are removed — the list stays empty until real vehicles are added.
+  - Revenue is counted **only** from real paid listing fees (Car/Bike Rs. 500, Part 3%) and real booking fees (2% only after mechanic acceptance and on-screen confirmation).
+
+## Buy & Sell (Cars, Bikes & Parts)
+
+- **Listing type** dropdown and Browse filter both include **Bikes**.
+- Listing fees: **Car = Rs. 500**, **Bike = Rs. 500**, **Car Part = 3%** of listed price, **Rerun = 3%**.
+- Listing fees are paid from AutoAidra Wallet after an on-screen confirmation modal (demo wallet — top up demo money first if balance is 0).
+- Admin reviews ads in **Admin → Marketplace** (`All / Cars / Bikes / Parts`).
+
+## AI Assistant (Urdu & English Q&A Only)
+
+- No Model, Make, Vehicle type, Saved vehicle, or Location fields — **only a question box**.
+- Ask in **English**, **Roman Urdu**, or **Urdu (اردو)** — it replies in the same language.
+- Works completely offline in your browser (no external AI API or model download).
+
+## Refresh, Finance, Back & Modals
+
+- **Refresh** button in Admin Dashboard shows "Refreshing…" feedback and reloads the current tab's data.
+- Clicking the **Finance**, **Operations**, or **Administration** group labels opens their panels directly (Finance → Revenue, Operations → Wallet Management, Administration → Staff Management); **Transfer to Bank** modal opens and closes properly.
+- **Urdu & RTL:** Both language buttons (`اردو` / `English`) work consistently, switch all `data-i18n` labels and service catalog items, and apply right-to-left layout and alignment.
+- Browser reload keeps you on the Admin dashboard and restores your last selected Admin tab.
+- **Back works everywhere:**
+  - On-screen **← Back** bar on non-home pages and **Home** shortcut.
+  - **← Back** buttons on Sign up / Log in screens returning to Welcome.
+  - Browser / Android system Back button (closes open modals first, then navigates back through pages).
+  - Every modal closes via its **X / Close / Cancel** button, clicking the dark backdrop, or pressing **Escape**.
+  - Mobile **☰ (hamburger)** menu opens and closes cleanly.
+
+## Files in this package
+
+- `index.html` — full page markup
+- `style.css` — styling
+- `script.js` — UI logic
+- `local-api.js` — browser `localStorage` data layer (`window.AutoAidraLocalApi`)
+- `assets/` — logo images
+- `README.md`, `WHATSAPP_README.txt`, `package.json`

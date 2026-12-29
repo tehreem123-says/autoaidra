@@ -5,14 +5,136 @@
   const DB_KEY = "autoaidra_frontend_db_v2";
   const SESSION_KEY = "autoaidra_frontend_session_v2";
   const ADMIN_EMAIL = "tehreemramzan14@gmail.com";
-  const ADMIN_PASSWORD = "admin1234"; // local demo admin
+  const ADMIN_PASSWORD = "admin1234"; // local fallback password only (never required for one-click open)
+  const QUICK_MECHANIC_EMAIL = "mechanic.workspace@gmail.com";
+  // Previously seeded demo providers — removed from seed and cleaned from existing localStorage
+  const REMOVED_DEMO_PROVIDER_EMAILS = new Set(["ahmed.motors@gmail.com", "cityautoservice@gmail.com", "islamabadgarage@gmail.com"]);
   const now = () => Math.floor(Date.now() / 1000);
   const uid = () => ((typeof crypto !== "undefined" && crypto.randomUUID) ? crypto.randomUUID().replace(/-/g, "") : "id_" + Math.random().toString(36).slice(2) + Date.now().toString(36));
+
+  function stripRemovedDemoProviders(db) {
+    if (!db || typeof db !== "object") return false;
+    const isDemoEmail = (e) => REMOVED_DEMO_PROVIDER_EMAILS.has(String(e || "").toLowerCase());
+    const isDemoMechId = (id) => String(id || "").startsWith("mech_demo_");
+    let changed = false;
+    const before = (arr) => (Array.isArray(arr) ? arr.length : 0);
+    const filterInPlace = (key, pred) => {
+      if (!Array.isArray(db[key])) return;
+      const n = db[key].length;
+      db[key] = db[key].filter((item) => !pred(item));
+      if (db[key].length !== n) changed = true;
+    };
+    filterInPlace("users", (u) => isDemoEmail(u && u.email));
+    filterInPlace("providerApplications", (a) => a && (isDemoEmail(a.email) || isDemoMechId(a.id)));
+    filterInPlace("vehicles", (v) => v && isDemoEmail(v.email));
+    filterInPlace("walletTx", (t) => t && isDemoEmail(t.email));
+    filterInPlace("bookings", (b) => b && (isDemoEmail(b.providerEmail) || isDemoEmail(b.mechanicEmail) || isDemoMechId(b.mechanicId) || b.isDemo === true));
+    filterInPlace("staffRoles", (r) => r && isDemoEmail(r.email));
+    filterInPlace("adjustments", (x) => x && isDemoEmail(x.userEmail || x.email));
+    if (db.sessions && typeof db.sessions === "object") {
+      Object.keys(db.sessions).forEach((k) => {
+        const val = typeof db.sessions[k] === "string" ? db.sessions[k] : (db.sessions[k] && db.sessions[k].email);
+        if (isDemoEmail(k) || isDemoEmail(val)) { delete db.sessions[k]; changed = true; }
+      });
+    }
+    try {
+      const active = localStorage.getItem(SESSION_KEY);
+      if (active && isDemoEmail(active)) { localStorage.removeItem(SESSION_KEY); changed = true; }
+    } catch (e) {}
+    return changed;
+  }
+
+  function ensureAdminRecord(db) {
+    if (!db || !Array.isArray(db.users)) return false;
+    let changed = false;
+    for (const key of ["providerApplications", "vehicles", "walletTx", "bookings", "ads", "adjustments", "transfers", "staffRoles", "staffActivity"]) {
+      if (!Array.isArray(db[key])) { db[key] = []; changed = true; }
+    }
+    const admin = db.users.find(u => String(u.email || "").toLowerCase() === ADMIN_EMAIL);
+    if (!admin) {
+      db.users.push({ email: ADMIN_EMAIL, name: "AutoAidra Admin", phone: "", accountType: "admin", onboardingComplete: true, passwordHash: "plain:" + ADMIN_PASSWORD, createdAt: now() });
+      changed = true;
+    } else if (admin.accountType !== "admin" || !admin.onboardingComplete) {
+      admin.accountType = "admin"; admin.onboardingComplete = true;
+      changed = true;
+    }
+    let ownerRole = db.staffRoles.find(r => String(r.email || "").toLowerCase() === ADMIN_EMAIL);
+    if (!ownerRole) {
+      db.staffRoles.unshift({ email: ADMIN_EMAIL, name: "AutoAidra Admin", role: "Owner / Admin", canFinance: true, isOwner: true, createdAt: now() });
+      changed = true;
+    } else if (!ownerRole.canFinance || !ownerRole.isOwner) {
+      ownerRole.canFinance = true; ownerRole.isOwner = true;
+      if (!ownerRole.role) ownerRole.role = "Owner / Admin";
+      changed = true;
+    }
+    return changed;
+  }
+
+  function realMechanicEmails(db) {
+    const set = new Set();
+    (db.providerApplications || []).forEach(a => {
+      const em = String((a && a.email) || "").toLowerCase();
+      if (em && !REMOVED_DEMO_PROVIDER_EMAILS.has(em) && !String(a.id || "").startsWith("mech_demo_")) set.add(em);
+    });
+    return set;
+  }
+  function realBookingsList(db) {
+    const mechEmails = realMechanicEmails(db);
+    return (db.bookings || []).filter(b => b && !b.isDemo && mechEmails.has(String(b.providerEmail || b.mechanicEmail || "").toLowerCase()));
+  }
+
+  // Remove fake payment / fee / booking records so fresh & existing browsers show 0 revenue and 0 payments
+  // whenever there is no real registered mechanic and no real paid listing.
+  function cleanFakeDemoPayments(db) {
+    if (!db || typeof db !== "object") return false;
+    let changed = false;
+    const isSampleAd = (a) => a && (a.isSample === true || String(a.id || "").startsWith("ad_demo_"));
+    if (!Array.isArray(db.ads)) db.ads = [];
+    const beforeAds = db.ads.length;
+    db.ads = db.ads.filter(a => !isSampleAd(a));
+    if (db.ads.length !== beforeAds) changed = true;
+    const validAdIds = new Set(db.ads.filter(a => a && !a.isSample).map(a => String(a.id)));
+
+    // Only bookings belonging to real registered mechanics are valid
+    if (!Array.isArray(db.bookings)) db.bookings = [];
+    const validBookings = realBookingsList(db);
+    if (validBookings.length !== db.bookings.length) { db.bookings = validBookings; changed = true; }
+    const validBookingIds = new Set(validBookings.map(b => String(b.id)));
+
+    if (!Array.isArray(db.walletTx)) db.walletTx = [];
+    const badTx = (t) => {
+      if (!t || t.isDemo === true) return true;
+      if (t.relatedType === "booking") return !validBookingIds.has(String(t.relatedId || ""));
+      if (t.relatedType === "ad") return !validAdIds.has(String(t.relatedId || ""));
+      return false;
+    };
+    const goodTx = db.walletTx.filter(t => !badTx(t));
+    if (goodTx.length !== db.walletTx.length) { db.walletTx = goodTx; changed = true; }
+
+    // If there is zero real collected revenue, any old bank transfer history was settled against demo revenue -> clear it
+    const adRev = db.ads.filter(a => a.paymentStatus === "paid" && !a.isSample).reduce((s, a) => s + Number(a.fee || 0), 0);
+    const bkRev = validBookings.filter(b => b.paymentStatus === "paid").reduce((s, b) => s + Number(b.bookingFee || 0), 0);
+    if (!Array.isArray(db.transfers)) { db.transfers = []; changed = true; }
+    if (round2(adRev + bkRev) <= 0) {
+      if (db.transfers.length) { db.transfers = []; changed = true; }
+    } else {
+      const realTransfers = db.transfers.filter(t => t && !t.isSeeded);
+      if (realTransfers.length !== db.transfers.length) { db.transfers = realTransfers; changed = true; }
+    }
+    return changed;
+  }
 
   function load() {
     try {
       const raw = localStorage.getItem(DB_KEY);
-      if (raw) return JSON.parse(raw);
+      if (raw) {
+        const db = JSON.parse(raw);
+        const cleaned = stripRemovedDemoProviders(db) | cleanFakeDemoPayments(db) | ensureAdminRecord(db);
+        if (cleaned) {
+          try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch (e) {}
+        }
+        return db;
+      }
     } catch (e) {}
     return seed();
   }
@@ -25,7 +147,7 @@
       car_ad_fee_fixed: 500, part_ad_fee_percent: 3, rerun_fee_percent: 3, booking_fee_percent: 2,
       ad_duration_days: 30, rerun_duration_days: 30,
       bank_account: "AutoAidra Business Account (demo)", settlement_mode: "manual",
-      settlement_schedule: "", payment_provider_status: "Frontend demo mode ? no live payouts"
+      settlement_schedule: "", payment_provider_status: "Frontend demo mode — no live payouts"
     };
   }
   function seed() {
@@ -39,31 +161,11 @@
     };
     // demo admin
     db.users.push({ email: ADMIN_EMAIL, name: "AutoAidra Admin", phone: "", accountType: "admin", onboardingComplete: true, passwordHash: "plain:" + ADMIN_PASSWORD, createdAt: t });
-    // demo mechanics (approved)
-    const demoMechs = [
-      { email: "ahmed.motors@gmail.com", name: "Ahmed Khan", business: "Ahmed Motors Workshop", city: "Karachi", loc: "Shahrah-e-Faisal, Karachi", cats: ["Engine", "Brakes", "AC"], svc: 1800, chk: 500, trv: 300, desc: "General car repair, engine diagnostics, brake service and AC work." },
-      { email: "cityautoservice@gmail.com", name: "Bilal Raza", business: "City Auto Service", city: "Lahore", loc: "Liberty Market, Lahore", cats: ["Suspension", "Oil Change", "Electrical"], svc: 1500, chk: 400, trv: 250, desc: "Suspension, oil change, battery and electrical repair with mobile support." },
-      { email: "islamabadgarage@gmail.com", name: "Usman Tariq", business: "Islamabad Auto Care", city: "Islamabad", loc: "I-10 Markaz, Islamabad", cats: ["Engine", "Transmission", "Towing"], svc: 2000, chk: 600, trv: 350, desc: "Engine overhaul, transmission check and emergency roadside assistance." }
-    ];
-    demoMechs.forEach((m, i) => {
-      db.users.push({ email: m.email, name: m.name, phone: "", accountType: "provider", onboardingComplete: true, passwordHash: "plain:mechanic123", createdAt: t - (10 - i) * 3600 });
-      db.providerApplications.push({
-        id: "mech_demo_" + (i + 1), email: m.email, fullName: m.name, businessName: m.business, contactNumber: "0300" + String(1234567 + i).slice(0, 7),
-        location: m.loc, city: m.city, serviceCategories: m.cats, vehicleCategories: ["car"], description: m.desc,
-        serviceCharges: m.svc, checkingCharges: m.chk, travelCharges: m.trv, status: "approved", createdAt: t - (9 - i) * 3600
-      });
-    });
-    // demo seller + a few approved active listings for browsing
+    // No pre-seeded demo mechanics/providers: only real accounts registered by users appear as providers.
+    // Seller test account only — NO pre-seeded/sample listings. Only real ads created by users appear.
     const sellerEmail = "deals.autoparts@gmail.com";
     db.users.push({ email: sellerEmail, name: "Deals Auto Parts", phone: "", accountType: "seller", onboardingComplete: true, passwordHash: "plain:seller123", createdAt: t - 6 * 3600 });
-    const sampleAds = [
-      { id: "ad_demo_car1", category: "car", title: "Toyota Corolla GLi 2018", price: 2850000, fee: 500, desc: "Clean family sedan, well maintained, registration in Lahore.\n\nCondition: Used / second-hand\nMake: Toyota\nModel: Corolla\nYear: 2018", by: 8 },
-      { id: "ad_demo_car2", category: "car", title: "Honda Civic Oriel 2020", price: 4650000, fee: 500, desc: "Single owner, low mileage, genuine condition.\n\nCondition: Used / second-hand\nMake: Honda\nModel: Civic\nYear: 2020", by: 7 },
-      { id: "ad_demo_part1", category: "part", title: "Brake pads (front) - Toyota Corolla 2016-2021", price: 8500, fee: round2(8500 * 0.03), desc: "New genuine front brake pads.\n\nCondition: New\nCity: Karachi\nCompatibility: Toyota Corolla 2016-2021", by: 5 }
-    ];
-    sampleAds.forEach((a) => {
-      db.ads.push({ id: a.id, ownerEmail: sellerEmail, category: a.category, title: a.title, description: a.desc, images: [], listedPrice: a.price, fee: a.fee, paymentStatus: "paid", reviewStatus: "approved", expiresAt: t + 30 * 86400, rerunOf: "", rerunPaid: false, createdAt: t - a.by * 3600 });
-    });
+    ensureAdminRecord(db);
     save(db);
     return db;
   }
@@ -83,7 +185,7 @@
   }
   function adListingFee(db, category, price) {
     const f = feePayload(db);
-    return category === "car" ? round2(f.carAdFeeFixed) : round2(Number(price || 0) * f.partAdFeePercent / 100);
+    return (category === "car" || category === "bike") ? round2(f.carAdFeeFixed) : round2(Number(price || 0) * f.partAdFeePercent / 100);
   }
   function adRerunFee(db, price) { const f = feePayload(db); return round2(Number(price || 0) * f.rerunFeePercent / 100); }
   function round2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
@@ -119,12 +221,18 @@
     if (!user) { clearSession(); throw err(401, "Please sign in."); }
     return user;
   }
-  function isAdmin(user) { return !!user && user.email.toLowerCase() === ADMIN_EMAIL; }
-  function requireAdmin(db) { const u = requireUser(db); if (!isAdmin(u)) throw err(403, "Admin access is required."); return u; }
+  function isAdmin(user, db) {
+    if (!user || !user.email) return false;
+    if (user.email.toLowerCase() === ADMIN_EMAIL) return true;
+    const roles = (db && db.staffRoles) || [];
+    return roles.some(r => String(r.email || "").toLowerCase() === user.email.toLowerCase());
+  }
+  function requireAdmin(db) { const u = requireUser(db); if (!isAdmin(u, db)) throw err(403, "Admin access is required."); return u; }
   function requireFinance(db) {
     const u = requireAdmin(db);
-    const role = (db.staffRoles || []).find(r => r.email === u.email);
-    if (!role || !role.canFinance) throw err(403, "Finance permission is required.");
+    if (u.email.toLowerCase() === ADMIN_EMAIL) return u; // Owner Admin always has finance access
+    const role = (db.staffRoles || []).find(r => String(r.email || "").toLowerCase() === u.email.toLowerCase());
+    if (!role || !role.canFinance) throw err(403, "Finance permission is required for this staff role.");
     return u;
   }
 
@@ -157,12 +265,8 @@
     return db;
   }
 
-  const rentalVehicles = [
-    { id: "rv1", title: "Toyota Corolla", make:"Toyota", model:"Corolla", year:2022, dailyRate: 8500, seats:5, transmission:"Automatic", available:true },
-    { id: "rv2", title: "Honda Civic", make:"Honda", model:"Civic", year:2023, dailyRate: 10000, seats:5, transmission:"Automatic", available:true },
-    { id: "rv3", title: "Suzuki Alto", make:"Suzuki", model:"Alto", year:2021, dailyRate: 5000, seats:4, transmission:"Manual", available:true },
-    { id: "rv4", title: "Toyota Hiace (Group)", make:"Toyota", model:"Hiace", year:2020, dailyRate: 18000, seats:12, transmission:"Manual", available:true }
-  ];
+  // No pre-added rental cars — only real vehicles added by users/rental providers appear.
+  const rentalVehicles = [];
   const baraatPackages = [
     { id: "bp1", title: "Classic Baraat Package", description:"Decorated premium sedan, chauffeur, 5 hours city coverage.", price: 35000, duration:"5 hours", available:true },
     { id: "bp2", title: "Premium Baraat Package", description:"Luxury SUV with decoration, chauffeur, 8 hours coverage.", price: 65000, duration:"8 hours", available:true },
@@ -198,6 +302,30 @@
       save(db);
       return { success: true, user: userPayload(db, email), message: "Account created. Log in with your Gmail and password." };
     }
+    if (pathname === "/api/auth/quick-admin" && m === "POST") {
+      ensureAdminRecord(db);
+      const admin = db.users.find(u => u.email === ADMIN_EMAIL);
+      admin.accountType = "admin"; admin.onboardingComplete = true;
+      const salt = Math.random().toString(36).slice(2);
+      admin.passwordSalt = salt;
+      admin.passwordHash = await hashPassword(ADMIN_PASSWORD, salt);
+      save(db);
+      setSession(ADMIN_EMAIL);
+      return { user: userPayload(db, ADMIN_EMAIL), session: { email: ADMIN_EMAIL } };
+    }
+    if (pathname === "/api/auth/quick-mechanic" && m === "POST") {
+      let mech = db.users.find(u => u.email === QUICK_MECHANIC_EMAIL);
+      if (!mech) {
+        mech = { email: QUICK_MECHANIC_EMAIL, name: "Mechanic Workspace", phone: "", accountType: "provider", onboardingComplete: true, passwordHash: "plain:mechanic-local-session", createdAt: now() };
+        db.users.push(mech);
+      } else {
+        mech.accountType = "provider"; mech.onboardingComplete = true;
+      }
+      // Intentionally no providerApplications entry added here, so no fake provider is listed in Nearby Providers.
+      save(db);
+      setSession(QUICK_MECHANIC_EMAIL);
+      return { user: userPayload(db, QUICK_MECHANIC_EMAIL), session: { email: QUICK_MECHANIC_EMAIL } };
+    }
     if (pathname === "/api/auth/login" && m === "POST") {
       const email = String(body.identifier || body.email || "").trim().toLowerCase();
       const password = String(body.password || "");
@@ -207,6 +335,7 @@
       if (!user) throw err(401, "Incorrect Gmail or password.");
       const ok = await verifyPassword(password, user.passwordSalt || "", user.passwordHash || "");
       if (!ok) throw err(401, "Incorrect Gmail or password.");
+      if (email === ADMIN_EMAIL) { user.accountType = "admin"; user.onboardingComplete = true; }
       // upgrade legacy/plain to hashed
       if (String(user.passwordHash || "").startsWith("plain:")) { user.passwordSalt = Math.random().toString(36).slice(2); user.passwordHash = await hashPassword(password, user.passwordSalt); save(db); }
       setSession(email);
@@ -220,7 +349,7 @@
     }
     if (pathname === "/api/me" && m === "GET") {
       const user = requireUser(db);
-      return { user: userPayload(db, user.email), isAdmin: isAdmin(user) };
+      return { user: userPayload(db, user.email), isAdmin: isAdmin(user, db) };
     }
     if (pathname === "/api/auth/update-user" && m === "POST") {
       const user = requireUser(db);
@@ -333,7 +462,7 @@
     // bookings
     if (pathname === "/api/bookings" && m === "GET") {
       const user = requireUser(db); normalizeBookings(db);
-      return db.bookings.filter(b => b.customerEmail === user.email || b.providerEmail === user.email || isAdmin(user))
+      return realBookingsList(db).filter(b => b.customerEmail === user.email || b.providerEmail === user.email || isAdmin(user, db))
         .sort((a,b)=>b.createdAt-a.createdAt)
         .map(b => ({ id:b.id, customerEmail:b.customerEmail, providerEmail:b.providerEmail, service:b.service, amount:b.amount, bookingFee:b.bookingFee, acceptanceStatus:b.acceptanceStatus, paymentStatus:b.paymentStatus, refundStatus:b.refundStatus, createdAt:b.createdAt }));
     }
@@ -354,13 +483,13 @@
     const bAccept = path.match(/^\/api\/bookings\/([^/]+)\/accept$/);
     if (bAccept && m === "POST") {
       const user = requireUser(db); const b = (db.bookings||[]).find(x=>x.id===decodeURIComponent(bAccept[1]));
-      if (!b) throw err(404,"Booking not found."); if (b.providerEmail !== user.email && !isAdmin(user)) throw err(403,"Only the assigned mechanic can accept this request.");
+      if (!b) throw err(404,"Booking not found."); if (b.providerEmail !== user.email && !isAdmin(user, db)) throw err(403,"Only the assigned mechanic can accept this request.");
       b.acceptanceStatus = "accepted"; save(db); return { success:true, acceptanceStatus:"accepted" };
     }
     const bReject = path.match(/^\/api\/bookings\/([^/]+)\/reject$/);
     if (bReject && m === "POST") {
       const user = requireUser(db); const b = (db.bookings||[]).find(x=>x.id===decodeURIComponent(bReject[1]));
-      if (!b) throw err(404,"Booking not found."); if (b.providerEmail !== user.email && !isAdmin(user)) throw err(403,"Only the assigned mechanic can reject this request.");
+      if (!b) throw err(404,"Booking not found."); if (b.providerEmail !== user.email && !isAdmin(user, db)) throw err(403,"Only the assigned mechanic can reject this request.");
       if (b.paymentStatus === "paid") throw err(400,"Paid bookings cannot be rejected. Request a refund instead.");
       b.acceptanceStatus = "rejected"; save(db); return { success:true, acceptanceStatus:"rejected" };
     }
@@ -393,7 +522,8 @@
     }
     if (pathname === "/api/marketplace/ads" && m === "POST") {
       const user = requireUser(db);
-      const category = String(body.category||"car").toLowerCase() === "part" ? "part" : "car";
+      const rawCategory = String(body.category||"car").toLowerCase();
+      const category = ["car", "bike", "part"].includes(rawCategory) ? rawCategory : "car";
       const title = String(body.title||"").trim();
       const description = String(body.description||"").trim();
       const price = round2(body.price);
@@ -466,19 +596,25 @@
     // ---------- ADMIN ----------
     if (pathname === "/api/admin/overview" && m === "GET") {
       requireAdmin(db);
+      const realAds = (db.ads||[]).filter(a => !a.isSample);
+      const sampleAdsCount = (db.ads||[]).filter(a => a.isSample).length;
       const totalUsers = db.users.length;
       const mechanics = new Set((db.providerApplications||[]).filter(a=>a.status==='approved').map(a=>a.email)).size;
-      const sellers = new Set((db.ads||[]).map(a=>a.ownerEmail)).size;
-      const activeAds = (db.ads||[]).filter(a => { const s=adStatusFor(a); return s.status==='active'; }).length;
-      const pendingAds = (db.ads||[]).filter(a => a.reviewStatus==='pending' && a.paymentStatus==='paid').length;
-      const activeBookings = (db.bookings||[]).filter(b=>b.acceptanceStatus==='accepted').length;
-      const pendingBookings = (db.bookings||[]).filter(b=>b.acceptanceStatus==='pending').length;
-      const adRevenue = (db.ads||[]).filter(a=>a.paymentStatus==='paid').reduce((s,a)=>s+Number(a.fee||0),0);
-      const bookingRevenue = (db.bookings||[]).filter(b=>b.paymentStatus==='paid').reduce((s,b)=>s+Number(b.bookingFee||0),0);
+      const sellers = new Set(realAds.map(a=>a.ownerEmail)).size;
+      const activeAds = realAds.filter(a => { const s=adStatusFor(a); return s.status==='active'; }).length;
+      const pendingAds = realAds.filter(a => a.reviewStatus==='pending' && a.paymentStatus==='paid').length;
+      const rBookings = realBookingsList(db);
+      const activeBookings = rBookings.filter(b=>b.acceptanceStatus==='accepted' || b.acceptanceStatus==='completed').length;
+      const pendingBookings = rBookings.filter(b=>b.acceptanceStatus==='pending').length;
+      const adRevenue = realAds.filter(a=>a.paymentStatus==='paid').reduce((s,a)=>s+Number(a.fee||0),0);
+      const bookingRevenue = rBookings.filter(b=>b.paymentStatus==='paid').reduce((s,b)=>s+Number(b.bookingFee||0),0);
       const totalRevenue = round2(adRevenue + bookingRevenue);
+      const pendingAdPayments = realAds.filter(a=>a.paymentStatus!=='paid').reduce((s,a)=>s+Number(a.fee||0),0);
+      const pendingBookingPayments = rBookings.filter(b=>b.paymentStatus==='pending' && b.acceptanceStatus==='accepted').reduce((s,b)=>s+Number(b.bookingFee||0),0);
+      const pendingPayments = round2(pendingAdPayments + pendingBookingPayments);
       const settled = round2((db.transfers||[]).filter(t=>t.status==='successful').reduce((s,t)=>s+Number(t.amount||0),0));
       const pendingSettlement = round2((db.transfers||[]).filter(t=>['pending','processing'].includes(t.status)).reduce((s,t)=>s+Number(t.amount||0),0));
-      return { totalUsers, mechanics, sellers, activeAds, pendingAds, activeBookings, pendingBookings, totalRevenue, pendingPayments: 0, pendingSettlements: pendingSettlement, availableForTransfer: round2(Math.max(0,totalRevenue-settled-pendingSettlement)), pendingTransfers: (db.transfers||[]).filter(t=>['pending','processing'].includes(t.status)).length, pendingAdjustments:(db.adjustments||[]).filter(a=>a.status==='pending').length, fees: feePayload(db), bankAccount: settings(db).bank_account, settlementMode: settings(db).settlement_mode };
+      return { totalUsers, mechanics, sellers, activeAds, sampleAdsCount, pendingAds, activeBookings, pendingBookings, totalRevenue, pendingPayments, pendingSettlements: pendingSettlement, availableForTransfer: round2(Math.max(0,totalRevenue-settled-pendingSettlement)), pendingTransfers: (db.transfers||[]).filter(t=>['pending','processing'].includes(t.status)).length, pendingAdjustments:(db.adjustments||[]).filter(a=>a.status==='pending').length, fees: feePayload(db), bankAccount: settings(db).bank_account, settlementMode: settings(db).settlement_mode };
     }
 
     if (pathname === "/api/admin/wallet" && m === "GET") {
@@ -533,24 +669,30 @@
       const windowSec = ranges[range] ?? ranges.month;
       const cutoff = windowSec===Infinity ? 0 : now()-windowSec;
       const inRange = (ts) => (ts||0) >= cutoff;
-      const ads = (db.ads||[]).filter(a=>a.paymentStatus==='paid');
-      const bks = (db.bookings||[]).filter(b=>b.paymentStatus==='paid');
+      const ads = (db.ads||[]).filter(a=>a.paymentStatus==='paid' && !a.isSample);
+      const bks = realBookingsList(db).filter(b=>b.paymentStatus==='paid' && b.acceptanceStatus !== 'declined');
       const transactions = [];
-      let carAds=0, partsAds=0, mechanicBookings=0;
-      for (const a of ads) { const fee=Number(a.fee||0); if (inRange(a.createdAt)) { if (a.category==='car') carAds+=fee; else partsAds+=fee; } if (inRange(a.createdAt)) transactions.push({ id:a.id, date:a.createdAt, source:a.category==='car'?'Car Ads':'Parts Ads', title:a.title, gross:a.listedPrice, rate:a.category==='car'?feePayload(db).carAdFeeLabel:feePayload(db).partAdFeeLabel, fee, status:'paid' }); }
+      let carAds=0, bikeAds=0, partsAds=0, mechanicBookings=0;
+      for (const a of ads) {
+        const fee=Number(a.fee||0);
+        if (inRange(a.createdAt)) {
+          if (a.category==='car') carAds+=fee; else if (a.category==='bike') bikeAds+=fee; else partsAds+=fee;
+          transactions.push({ id:a.id, date:a.createdAt, source:a.category==='car'?'Car Ads':(a.category==='bike'?'Bike Ads':'Parts Ads'), title:a.title, gross:a.listedPrice, rate:a.category==='part'?feePayload(db).partAdFeeLabel:feePayload(db).carAdFeeLabel, fee, status:'paid' });
+        }
+      }
       for (const b of bks) { const fee=Number(b.bookingFee||0); if (inRange(b.createdAt)) mechanicBookings+=fee; if (inRange(b.createdAt)) transactions.push({ id:b.id, date:b.createdAt, source:'Mechanic Bookings', title:b.service, gross:b.amount, rate: feePayload(db).bookingFeeLabel, fee, status:'paid' }); }
       transactions.sort((a,b)=>b.date-a.date);
       const sumSince = (sec) => {
         const c = sec===Infinity?0:now()-sec;
         return round2(ads.filter(a=>(a.createdAt||0)>=c).reduce((s,a)=>s+Number(a.fee||0),0) + bks.filter(b=>(b.createdAt||0)>=c).reduce((s,b)=>s+Number(b.bookingFee||0),0));
       };
-      return { range, totals:{ today:sumSince(86400), week:sumSince(7*86400), month:sumSince(30*86400), all:sumSince(Infinity) }, sources:{ carAds:round2(carAds), partsAds:round2(partsAds), mechanicBookings:round2(mechanicBookings) }, transactions, fees: feePayload(db) };
+      return { range, totals:{ today:sumSince(86400), week:sumSince(7*86400), month:sumSince(30*86400), all:sumSince(Infinity) }, sources:{ carAds:round2(carAds), bikeAds:round2(bikeAds), partsAds:round2(partsAds), mechanicBookings:round2(mechanicBookings) }, transactions, fees: feePayload(db) };
     }
 
     if (pathname === '/api/admin/transfers' && m === 'GET') {
       const user = requireAdmin(db);
-      const adRevenue = (db.ads||[]).filter(a=>a.paymentStatus==='paid').reduce((s,a)=>s+Number(a.fee||0),0);
-      const bookingRevenue = (db.bookings||[]).filter(b=>b.paymentStatus==='paid').reduce((s,b)=>s+Number(b.bookingFee||0),0);
+      const adRevenue = (db.ads||[]).filter(a=>a.paymentStatus==='paid' && !a.isSample).reduce((s,a)=>s+Number(a.fee||0),0);
+      const bookingRevenue = realBookingsList(db).filter(b=>b.paymentStatus==='paid' && b.acceptanceStatus !== 'declined').reduce((s,b)=>s+Number(b.bookingFee||0),0);
       const totalEarned = round2(adRevenue + bookingRevenue);
       const settled = round2((db.transfers||[]).filter(t=>t.status==='successful').reduce((s,t)=>s+Number(t.amount||0),0));
       const pendingSettlement = round2((db.transfers||[]).filter(t=>['pending','processing'].includes(t.status)).reduce((s,t)=>s+Number(t.amount||0),0));
@@ -562,8 +704,8 @@
       if ((s.settlement_mode||'manual') !== 'manual') throw err(400,'Manual settlement requests are not enabled for this provider.');
       const account = String(s.bank_account||'').trim(); if (!account) throw err(400,'Link a business bank account in Settings before requesting a transfer.');
       const amount = round2(body.amount); if (!(amount>0)) throw err(400,'Enter a transfer amount greater than zero.');
-      const adRevenue = (db.ads||[]).filter(a=>a.paymentStatus==='paid').reduce((s2,a)=>s2+Number(a.fee||0),0);
-      const bookingRevenue = (db.bookings||[]).filter(b=>b.paymentStatus==='paid').reduce((s2,b)=>s2+Number(b.bookingFee||0),0);
+      const adRevenue = (db.ads||[]).filter(a=>a.paymentStatus==='paid' && !a.isSample).reduce((s2,a)=>s2+Number(a.fee||0),0);
+      const bookingRevenue = realBookingsList(db).filter(b=>b.paymentStatus==='paid' && b.acceptanceStatus !== 'declined').reduce((s2,b)=>s2+Number(b.bookingFee||0),0);
       const totalEarned = round2(adRevenue + bookingRevenue);
       const settled = round2((db.transfers||[]).filter(t=>t.status==='successful').reduce((s2,t)=>s2+Number(t.amount||0),0));
       const pendingSettlement = round2((db.transfers||[]).filter(t=>['pending','processing'].includes(t.status)).reduce((s2,t)=>s2+Number(t.amount||0),0));
@@ -587,7 +729,7 @@
       requireAdmin(db);
       const ads = (db.ads||[]).slice().sort((a,b)=>b.createdAt-a.createdAt).map(a => {
         const st = adStatusFor(a);
-        return { id:a.id, ownerEmail:a.ownerEmail, category:a.category, title:a.title, images:a.images||[], listedPrice:a.listedPrice, fee:a.fee, feeLabel: a.category==='car'?feePayload(db).carAdFeeLabel:feePayload(db).partAdFeeLabel, paymentStatus:a.paymentStatus, reviewStatus:a.reviewStatus, expiresAt:a.expiresAt||null, expired:st.expired, rerunOf:a.rerunOf||'', rerunPaid:!!a.rerunPaid, createdAt:a.createdAt };
+        return { id:a.id, ownerEmail:a.ownerEmail, category:a.category, title:a.title, images:a.images||[], listedPrice:a.listedPrice, fee:a.fee, isSample:!!a.isSample, feeLabel: a.category==='part'?feePayload(db).partAdFeeLabel:feePayload(db).carAdFeeLabel, paymentStatus:a.paymentStatus, reviewStatus:a.reviewStatus, expiresAt:a.expiresAt||null, expired:st.expired, rerunOf:a.rerunOf||'', rerunPaid:!!a.rerunPaid, createdAt:a.createdAt };
       });
       return { ads, fees: feePayload(db), adFeePercent: feePayload(db).partAdFeePercent, adDurationDays: Number(settings(db).ad_duration_days||30) };
     }
@@ -604,7 +746,7 @@
 
     if (pathname === '/api/admin/bookings' && m === 'GET') {
       requireAdmin(db);
-      return { bookings: (db.bookings||[]).slice().sort((a,b)=>b.createdAt-a.createdAt).map(b=>({ id:b.id, customerEmail:b.customerEmail, providerEmail:b.providerEmail, service:b.service, amount:b.amount, bookingFee:b.bookingFee, acceptanceStatus:b.acceptanceStatus, paymentStatus:b.paymentStatus, refundStatus:b.refundStatus, createdAt:b.createdAt })), bookingFeePercent: feePayload(db).bookingFeePercent };
+      return { bookings: realBookingsList(db).slice().sort((a,b)=>b.createdAt-a.createdAt).map(b=>({ id:b.id, customerEmail:b.customerEmail, providerEmail:b.providerEmail, service:b.service, amount:b.amount, bookingFee:b.bookingFee, acceptanceStatus:b.acceptanceStatus, paymentStatus:b.paymentStatus, refundStatus:b.refundStatus, createdAt:b.createdAt })), bookingFeePercent: feePayload(db).bookingFeePercent };
     }
     const bStatus = path.match(/^\/api\/admin\/bookings\/([^/]+)\/status$/);
     if (bStatus && m === 'POST') {
@@ -619,7 +761,40 @@
 
     if (pathname === '/api/admin/staff' && m === 'GET') {
       requireAdmin(db);
-      return { roles: (db.staffRoles||[]), activity: (db.staffActivity||[]).slice(0,100) };
+      return { roles: (db.staffRoles||[]).map(r => ({ ...r, isOwner: String(r.email||'').toLowerCase() === ADMIN_EMAIL || !!r.isOwner })), activity: (db.staffActivity||[]).slice(0,100) };
+    }
+    if (pathname === '/api/admin/staff' && m === 'POST') {
+      const actor = requireAdmin(db);
+      const email = String(body.email||'').trim().toLowerCase();
+      const name = String(body.name||'').trim();
+      const roleName = String(body.role||'Finance staff').trim();
+      if (!validGmail(email)) throw err(400, 'Enter a valid Gmail address (name@gmail.com) for the team member.');
+      if (email === ADMIN_EMAIL) throw err(400, 'This Gmail is already the Owner / Admin.');
+      if (!Array.isArray(db.staffRoles)) db.staffRoles = [];
+      const canFinance = body.canFinance !== undefined ? !!body.canFinance : (roleName === 'Finance staff' || roleName === 'Admin');
+      const existing = db.staffRoles.find(r => String(r.email||'').toLowerCase() === email);
+      if (existing) {
+        existing.name = name || existing.name || email; existing.role = roleName; existing.canFinance = canFinance;
+      } else {
+        db.staffRoles.push({ email, name: name || email, role: roleName, canFinance, createdAt: now() });
+      }
+      // If this Gmail already has a local account, mark it so role routing recognizes admin access immediately
+      const u = db.users.find(x => String(x.email||'').toLowerCase() === email);
+      if (u && !u.accountType) u.accountType = 'customer';
+      if (!Array.isArray(db.staffActivity)) db.staffActivity = [];
+      db.staffActivity.unshift({ id:uid(), actorEmail:actor.email, action: existing ? 'staff_role_updated' : 'staff_added', detail:`${name || email} (${email}) · ${roleName}${canFinance ? ' · Finance access' : ''}`, createdAt: now() });
+      save(db);
+      return { success:true, roles: db.staffRoles, message: existing ? 'Staff role updated.' : 'Team member added.' };
+    }
+    if (pathname === '/api/admin/staff/remove' && m === 'POST') {
+      const actor = requireAdmin(db);
+      const email = String(body.email||'').trim().toLowerCase();
+      if (email === ADMIN_EMAIL) throw err(400, 'Owner / Admin cannot be removed.');
+      db.staffRoles = (db.staffRoles||[]).filter(r => String(r.email||'').toLowerCase() !== email);
+      if (!Array.isArray(db.staffActivity)) db.staffActivity = [];
+      db.staffActivity.unshift({ id:uid(), actorEmail:actor.email, action:'staff_removed', detail:email, createdAt: now() });
+      save(db);
+      return { success:true, roles: db.staffRoles };
     }
 
     if (pathname === '/api/admin/settings' && m === 'GET') {
