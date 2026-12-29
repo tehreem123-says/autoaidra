@@ -4,7 +4,7 @@ AutoAidra — 100% Frontend Website (Koi backend nahi, koi server nahi)
 Live link 1 (GitHub Pages): https://tehreem123-says.github.io/autoaidra/
 Live link 2 (GitHub Pages mirror): https://tehreem123-says.github.io/autoaidra-mirror/
 Surge link: https://autoaidra.surge.sh
-  (Surge ne account email verification ke liye pause kiya hai. tehreemramzan14@gmail.com ke inbox mein Surge verification link par click karte hi autoaidra.surge.sh foran live ho jayega — v10 files pehle se upload ho chuki hain.)
+  (Surge ne account email verification ke liye pause kiya hai. tehreemramzan14@gmail.com ke inbox mein Surge verification link par click karte hi autoaidra.surge.sh foran live ho jayega — latest v11 files upload kar di gayi hain.)
 
 - Online kholne ke liye upar wala GitHub Pages link use karein (ya mirror link).
 - Ya ZIP extract kar ke "index.html" par double-click karein (file:// par bhi chalta hai).
@@ -40,7 +40,13 @@ Tareeqa B (Unki apni Gmail se):
   - Bank transfers = 0 records
 - Buy & Sell ke pre-added sample cars/items (Toyota Corolla, Honda Civic, Honda CG 125, Brake pads) mukammal REMOVE kar diye gaye hain — na naye browser mein aate hain na purane localStorage mein rehte hain. Sirf real seller ke listings nazar aati hain.
 - Rent a Car mein pre-added cars aur Baraat packages (bp1-bp3) mukammal hata diye gaye hain — Rental service provider khud apni cars aur Baraat packages "Rent a Car" page par forms se banayega aur zaroorat par Remove karega.
-- Operations aur Administration sidebar labels bhi clickable buttons hain (Operations -> Wallet Management, Administration -> Staff Management).
+- Admin Dashboard bilkul pehle wala original layout hai: 8 original tabs (Overview, Revenue, Bank Transfers, Wallet Management, Marketplace, Mechanic Bookings, Staff Management, Settings) aur plain Finance / Operations / Administration labels (buttons nahi). Mobile par tabs ek line mein horizontal scroll hote hain (koi "Admin section" dropdown nahi, koi 2-column button grid nahi), PC par left sticky sidebar. Original 3 Quick access buttons bhi wapas hain.
+- Settlement bilkul Rs. 0 hi rehta hai: purane test ka Rs. 1,355 settlement aur non-zero wallet balance update par ek dafa zero ho jata hai. Shuru mein Wallet balance = Rs. 0.00, Total earned revenue = Rs. 0.00, Available for transfer = Rs. 0.00, Pending settlement = Rs. 0.00. Sirf update ke BAAD ki asli fees revenue/settlement mein jati hain.
+- WALLET WAPAS PURANI WEBSITE JAISA HAI:
+  - Bottom menu mein 7 items hain: Home, Services, Buy & Sell, Bookings, Messages, Profile, AutoAidra Wallet.
+  - Wallet balance (Rs. ...) HAR PAGE ke upar sticky header mein hamesha nazar aata hai — hamburger menu ke andar chhupa nahi hota. Us par tap karne se Wallet khulta hai.
+  - Home page par bhi Wallet card hai jisme balance likha hota hai.
+  - Wallet page ka order pehle jaisa hai: Available Balance card -> Add money (Bank, EasyPaisa, JazzCash, Card — sab 4 methods kaam karte hain) -> Payment history -> How payment works.
 - Language buttons (اردو / English) ab dono consistent hain, saath Urdu mein RTL layout aur right-align bhi mukammal hai.
 - Voice message ab fake text nahi karta — real microphone recording kar ke playable audio note save karta hai (HTTPS par mic permission ke saath).
 - Sirf asli paid listing fee (Car/Bike/Part sab Rs. 500 flat) aur asli accepted mechanic booking fee (2%, confirmation modal ke baad) Revenue mein count hoti hai.
@@ -48,7 +54,7 @@ Tareeqa B (Unki apni Gmail se):
 4) REFRESH, FINANCE, BACK AUR MODAL FIXES
 ----------------------------------------
 - Admin ka **Refresh** button ab data reload karta hai aur "Dashboard refreshed." toast dikhata hai. Page reload (F5) karne par Admin mein hi aur pichle tab mein wapas aata hai.
-- Sidebar ka **Finance** label ab click hone par Revenue/Finance kholta hai. Bank Transfers ka modal bhi khulta aur X/Close/Back se band hota hai.
+- Sidebar mein original 8 tabs hain; Bank Transfers tab se Settlements aur Bank Transfers ka modal khulta hai jo X/Close/Back se band hota hai.
 - Settings save bina 403 error ke chalta hai.
 - Back har jagah kaam karta hai:
   - Har page par "← Back" aur "Home" bar
@@ -84,10 +90,10 @@ PAYMENT DEDUCTION KAISE HOTI HAI? (Local demo wallet — asli bank charge nahi)
    "Confirm & Pay Rs. 500" dabate hi Rs. 500 wallet se kat-ti hai aur ad My ads -> Pending mein chali jati hai.
    Balance kam ho to Add Money page khul jata hai. Admin approve kare to ad Browse listings mein live hoti hai.
 3) Mechanic booking fee (2%): Sirf mechanic accept karne ke BAAD aur customer ke confirmation modal ke BAAD kati hai.
-4) Light vs Dark theme: Light mein light background + white cards + dark text; Dark mein dark navy background + light text. Mobile Admin mein Admin section dropdown se Mechanics & Providers aur Staff Management samet har tab aasani se khulta hai.
-5) MECHANIC APPROVAL, LOGO & PROVIDER FORM (?v=10)
+4) Logo Blue theme har jagah: Ab poore app mein logo jaisa blue theme hai — deep navy blue background (#051B47), rich blue cards (#0A2B66), electric blue buttons (#0058F8) aur white text. White background kahin nahi hai (purana saved theme ho to bhi blue hi khulta hai). Intro screen par "Welcome to AutoAidra" safed (white) aur saaf nazar aata hai. Mobile Admin mein original horizontal scroll tabs se Staff Management samet har tab aasani se khulta hai (dropdown nahi).
+5) MECHANIC APPROVAL, LOGO & PROVIDER FORM (?v=11)
 ------------------------------------------------------------------------
-- Admin Dashboard mein naya **Mechanics & Providers** tab hai (mobile dropdown aur sidebar dono mein), filters: All / Pending / Approved / Rejected. Shop logo, owner Gmail, tagline, area, hours aur charges dikhte hain.
+- Purane 8 Admin tabs wapis hain; mechanic/provider approval **Provider applications (admin)** panel mein hai jahan shop logo, owner Gmail, tagline, area, hours, charges aur filters (All / Pending / Approved / Rejected) dikhte hain. Is tak 3 raste hain: Admin -> Overview mein "Provider applications kholein" link, Services page (Admin ko wahan bhi logo aur Approve/Reject buttons miltay hain), aur Profile -> Provider Applications -> Review.
 - Approve karte hi mechanic Nearby Providers / Services aur Book a mechanic dropdown mein aa jata hai. "Book this mechanic" button mechanic ko reliably pre-select karta hai.
 - Provider form ke tamam fields (Tagline, Area, Working hours, Availability, description, charges, compressed logo preview) save hote hain. Dobara submit karne par naya duplicate mechanic nahi banta — purani application update hoti hai aur purana data form mein pre-fill hota hai.
 - Insufficient balance par confirmation modal ka button "Add Money" banta hai aur ek hi click mein seedha Wallet Add Money par le jata hai (koi doosra modal nahi, koi deduction nahi). Booking fee modal mein repair estimate, fee aur wallet before/after bhi saaf likha aata hai.
@@ -103,4 +109,4 @@ Important note (Data sync)
 --------------------------
 Yeh 100% frontend demo hai — har phone/browser ka data usi ke localStorage mein rehta hai.
 Is liye ek phone par add kiya gaya mechanic/staff/booking doosre phone par khud-ba-khud nahi aata.
-Purana tab open ho to hard refresh zaroor karein (PC par Ctrl+Shift+R, mobile par tab band kar ke link dobara kholein). Build assets ab ?v=10 use karte hain.
+Purana tab open ho to hard refresh zaroor karein (PC par Ctrl+Shift+R, mobile par tab band kar ke link dobara kholein). Build assets ab ?v=11 use karte hain.

@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#07215A">
+  <meta name="theme-color" content="#051B47">
   <meta name="description" content="AutoAidra - vehicle services, roadside help, marketplace and car rentals.">
   <title>AutoAidra | Vehicle Care, On Demand</title>
   <link rel="icon" href="assets/logo-user.png">
   <!-- Frontend-only static website: works by opening index.html directly (no backend/server required). -->
-  <link rel="stylesheet" href="style.css?v=10">
+  <link rel="stylesheet" href="style.css?v=11">
 </head>
-<body data-theme="light">
+<body data-theme="blue">
 
   <!-- ============ AUTH / ONBOARDING ============ -->
   <div class="auth-screen" id="authScreen" hidden>
@@ -95,16 +95,16 @@
           <span class="brand-name">AutoAidra</span>
         </a>
         <span class="header-title" id="currentSection">Home</span>
+        <button class="wallet-chip" id="fixedWallet" data-page="wallet" type="button" title="AutoAidra Wallet — open Wallet">
+          <svg class="icon icon-white" viewBox="0 0 24 24"><path d="M3 7h15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/><path d="M16 13h3"/></svg>
+          <span id="fixedWalletBalance">Rs. 0.00</span>
+        </button>
         <button class="icon-button mobile-menu-btn" id="mobileMenuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="headerActions">
           <svg class="icon" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
         </button>
         <div class="header-actions" id="headerActions">
           <button class="btn btn-primary header-quick-btn" type="button" data-quick-open="admin" title="Open Admin Dashboard directly">Admin</button>
           <button class="btn btn-soft header-quick-btn" type="button" data-quick-open="mechanic" title="Open Mechanic Workspace directly">Mechanic</button>
-          <button class="wallet-chip" id="fixedWallet" data-page="wallet" title="AutoAidra Wallet">
-            <svg class="icon icon-white" viewBox="0 0 24 24"><path d="M3 7h15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/><path d="M16 13h3"/></svg>
-            <span id="fixedWalletBalance">Rs. —</span>
-          </button>
           <button class="icon-button" id="themeToggle" aria-label="Toggle light and dark appearance" title="Light / Dark">
             <svg class="icon sun-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
             <svg class="icon moon-icon" viewBox="0 0 24 24"><path d="M20 15.5A8.5 8.5 0 0 1 8.5 4 8.5 8.5 0 1 0 20 15.5Z"/></svg>
@@ -195,6 +195,11 @@
             <button class="quick-card" data-page="orders" type="button"><span class="quick-icon"><svg class="icon" viewBox="0 0 24 24"><path d="M3 7h18v13H3z"/><path d="M16 3v4M8 3v4"/></svg></span><span data-i18n="nav.orders">Orders</span></button>
             <button class="quick-card" data-page="messages" type="button"><span class="quick-icon"><svg class="icon" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H7l-4 3v-7a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8Z"/></svg></span><span data-i18n="nav.messages">Messages</span></button>
           </div>
+          <button class="wallet-home-link" data-page="wallet" type="button">
+            <span class="wallet-home-icon"><svg class="icon" viewBox="0 0 24 24"><path d="M3 7h15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/><path d="M16 13h3"/></svg></span>
+            <span class="wallet-home-text"><b>Wallet</b><small>Balance, payments &amp; history</small></span>
+            <span class="wallet-home-amount" id="homeWalletBalance">Rs. 0.00</span>
+          </button>
         </div>
       </section>
 
@@ -429,18 +434,9 @@
 
       <!-- WALLET -->
       <section class="page" id="page-wallet">
-        <div class="page-heading"><div><p class="eyebrow">PAYMENTS</p><h1>AutoAidra Wallet</h1><p class="muted">Current balance, add money, payment history, deductions and refunds. (Frontend demo — no real bank/payment gateway.)</p></div></div>
-        <div class="wallet-card"><p>Available balance</p><h2 id="walletBalance">Rs. —</h2><button class="btn btn-primary" id="openAddMoneyBtn" type="button" style="margin-top:12px">Add Money</button></div>
-        <div class="card">
-          <h3>How payment works (clear)</h3>
-          <div class="notice" style="margin-top:0">
-            <p><b>1. Add money:</b> aap amount + payment method select karte hain. Demo mode mein ye amount aapke local wallet balance mein add ho jata hai (real bank se paisa cut nahi hota).</p>
-            <p><b>2. Listing fee (Rs. 500):</b> Car, Bike ya Part ad post karte waqt flat Rs. 500 fee lagti hai. Agar wallet balance enough ho to “Confirm &amp; Pay Rs. 500” par Rs. 500 wallet se deduct hoti hai aur ad Pending Review mein chali jati hai.</p>
-            <p><b>3. Mechanic booking fee (2%):</b> booking request bhejne par fee sirf calculate hoti hai. Mechanic accept kare, phir aap confirm karein to 2% fee wallet se deduct hoti hai.</p>
-            <p><b>4. Refund/adjustment:</b> admin adjustment/refund records transaction history mein dikhte hain. Sab records isi device ke localStorage mein hain.</p>
-          </div>
-        </div>
-        <div class="card">
+        <div class="page-heading"><div><p class="eyebrow">PAYMENTS</p><h1>AutoAidra Wallet</h1><p class="muted">Pay for everything from your AutoAidra wallet. Balance, add money and payment history. (Frontend demo — no real bank/payment gateway.)</p></div></div>
+        <div class="wallet-card"><span>AVAILABLE BALANCE</span><h2 id="walletBalance">Rs. 0.00</h2><p>Balance, payments &amp; history — demo wallet, real bank charge nahi hota.</p><button class="btn btn-primary" id="openAddMoneyBtn" type="button" style="margin-top:12px">Add Money</button></div>
+        <div class="card" id="addMoneyCard">
           <h3>Add money</h3>
           <form id="walletTopupForm" class="form-grid" novalidate>
             <label>Amount (Rs.)<input id="topupAmount" type="number" min="1" required placeholder="e.g. 2000"></label>
@@ -480,6 +476,15 @@
           <p class="auth-message" id="walletPaymentMessage" role="status"></p>
         </div>
         <div class="card"><h3>Payment history</h3><p class="muted" style="margin-bottom:8px">Top-ups, deductions and refunds (with method/reference where available).</p><div class="transaction-list" id="walletTransactions"></div></div>
+        <div class="card">
+          <h3>How payment works (clear)</h3>
+          <div class="notice" style="margin-top:0">
+            <p><b>1. Add money:</b> aap amount + payment method select karte hain. Demo mode mein ye amount aapke local wallet balance mein add ho jata hai (real bank se paisa cut nahi hota).</p>
+            <p><b>2. Listing fee (Rs. 500):</b> Car, Bike ya Part ad post karte waqt flat Rs. 500 fee lagti hai. Agar wallet balance enough ho to “Confirm &amp; Pay Rs. 500” par Rs. 500 wallet se deduct hoti hai aur ad Pending Review mein chali jati hai.</p>
+            <p><b>3. Mechanic booking fee (2%):</b> booking request bhejne par fee sirf calculate hoti hai. Mechanic accept kare, phir aap confirm karein to 2% fee wallet se deduct hoti hai.</p>
+            <p><b>4. Refund/adjustment:</b> admin adjustment/refund records transaction history mein dikhte hain. Sab records isi device ke localStorage mein hain.</p>
+          </div>
+        </div>
       </section>
 
       <!-- PROFILE -->
@@ -526,7 +531,7 @@
             <h3>Language &amp; appearance</h3>
             <div class="form-grid">
               <label>Language<select id="languageSelect"><option value="en">English</option><option value="ur">اردو</option></select></label>
-              <label>Appearance<select id="themeSelect"><option value="light">Light mode</option><option value="dark">Dark mode</option></select></label>
+              <label>Appearance<select id="themeSelect"><option value="blue">Logo Blue theme</option></select></label>
             </div>
           </div>
 
@@ -548,6 +553,7 @@
             <div class="capability"><span><b>Mechanic Workspace</b><small>Workshop profile and bookings</small></span><button class="text-link" data-quick-open="mechanic" type="button">Open →</button></div>
             <div class="capability"><span><b>Marketplace Seller</b><small>Create a digital shop</small></span><button class="text-link" data-page="seller" type="button">Open →</button></div>
             <div class="capability" id="adminCapability"><span><b>Admin Dashboard</b><small>Finance, marketplace and staff oversight</small></span><button class="text-link" data-quick-open="admin" type="button">Open →</button></div>
+            <div class="capability" id="providerReviewCapability"><span><b>Provider Applications</b><small>Approve mechanic logos &amp; workshop profiles (Admin)</small></span><button class="text-link" data-open-provider-admin type="button">Review →</button></div>
             <hr>
             <button class="text-link" id="logoutDemo" type="button">Sign out</button>
           </div>
@@ -585,7 +591,7 @@
           <p class="muted">Review customer requests and accept jobs. After acceptance, the customer confirms the 2% AutoAidra booking fee.</p>
           <div id="providerBookingList" class="admin-list"></div>
         </div>
-        <div class="card hidden" id="adminPanel"><h3>Provider applications (admin)</h3><div id="adminApplications"></div></div>
+        <div class="card hidden" id="adminPanel"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px"><h3 style="margin:0">Provider applications (admin)</h3><button class="btn btn-soft btn-sm" type="button" data-page="admin">← Back to Admin Dashboard</button></div><p class="muted" style="margin-bottom:10px">Koi pre-added mechanic nahi hai. Provider ka form aur logo yahan review kar ke approve/reject karein.</p><div class="admin-chip-row" id="adminProviderFilters" style="margin-bottom:12px"><button class="admin-chip active" data-provider-filter="all" type="button">All</button><button class="admin-chip" data-provider-filter="pending" type="button">Pending</button><button class="admin-chip" data-provider-filter="approved" type="button">Approved</button><button class="admin-chip" data-provider-filter="rejected" type="button">Rejected</button></div><div id="adminApplications" class="admin-list"></div></div>
       </section>
 
       <!-- SELLER -->
@@ -615,32 +621,16 @@
         </div>
 
         <div class="admin-layout">
-          <div class="admin-mobile-nav">
-            <label for="adminMobileTabSelect"><b>Admin section</b></label>
-            <select id="adminMobileTabSelect">
-              <option value="overview">Overview</option>
-              <option value="revenue">Finance · Revenue</option>
-              <option value="transfers">Finance · Bank Transfers</option>
-              <option value="wallet">Operations · Wallet Management</option>
-              <option value="marketplace">Operations · Marketplace</option>
-              <option value="bookings">Operations · Mechanic Bookings</option>
-              <option value="providers">Operations · Mechanics &amp; Providers</option>
-              <option value="staff">Administration · Staff Management</option>
-              <option value="settings">Administration · Settings</option>
-            </select>
-          </div>
-
           <aside class="admin-sidebar" aria-label="Admin dashboard sections">
             <button class="admin-tab active" data-admin-tab="overview" type="button"><svg class="icon icon-white" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Overview</span></button>
-            <button class="admin-group-label admin-group-btn" data-admin-tab="revenue" type="button" title="Open Finance / Revenue">Finance</button>
+            <p class="admin-group-label">Finance</p>
             <button class="admin-tab" data-admin-tab="revenue" type="button"><svg class="icon icon-white" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg><span>Revenue</span></button>
             <button class="admin-tab" data-admin-tab="transfers" type="button"><svg class="icon icon-white" viewBox="0 0 24 24"><path d="M3 7h15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/><path d="M16 13h3"/></svg><span>Bank Transfers</span></button>
-            <button class="admin-group-label admin-group-btn" data-admin-tab="wallet" type="button" title="Open Operations / Wallet Management">Operations</button>
+            <p class="admin-group-label">Operations</p>
             <button class="admin-tab" data-admin-tab="wallet" type="button"><svg class="icon icon-white" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg><span>Wallet Management</span></button>
             <button class="admin-tab" data-admin-tab="marketplace" type="button"><svg class="icon icon-white" viewBox="0 0 24 24"><path d="M3 9l1-4h16l1 4M3 9v10h18V9M9 19v-6h6v6"/></svg><span>Marketplace</span></button>
             <button class="admin-tab" data-admin-tab="bookings" type="button"><svg class="icon icon-white" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M9 11l2 2 4-4"/></svg><span>Mechanic Bookings</span></button>
-            <button class="admin-tab" data-admin-tab="providers" type="button"><svg class="icon icon-white" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.4 2.4-2-2 2.4-2.4z"/></svg><span>Mechanics &amp; Providers</span></button>
-            <button class="admin-group-label admin-group-btn" data-admin-tab="staff" type="button" title="Open Administration / Staff Management">Administration</button>
+            <p class="admin-group-label">Administration</p>
             <button class="admin-tab" data-admin-tab="staff" type="button"><svg class="icon icon-white" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-5 6-5s6 1.7 6 5"/><path d="M17 11a3 3 0 1 0-1-5.8"/><path d="M18 15c2 .7 3 2.2 3 5"/></svg><span>Staff Management</span></button>
             <button class="admin-tab" data-admin-tab="settings" type="button"><svg class="icon icon-white" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></svg><span>Settings</span></button>
           </aside>
@@ -650,12 +640,10 @@
               <p class="eyebrow">OVERVIEW</p><h2 class="admin-panel-title">Business at a glance</h2>
               <div class="admin-kpi-grid" id="adminOverviewStats"></div>
               <div class="card admin-subcard"><h3>Quick access</h3><div class="admin-quick-row">
-                <button class="btn btn-primary" data-admin-tab="revenue" type="button">Finance → Revenue</button>
-                <button class="btn btn-soft" data-admin-tab="transfers" type="button">Finance → Bank Transfers</button>
+                <button class="btn btn-primary" data-admin-tab="transfers" type="button">Finance → Bank Transfers</button>
                 <button class="btn btn-soft" data-admin-tab="wallet" type="button">Wallet Management</button>
                 <button class="btn btn-soft" data-admin-tab="marketplace" type="button">Review Ads</button>
-                <button class="btn btn-soft" data-admin-tab="providers" type="button">Approve Mechanics</button>
-              </div></div>
+              </div><p class="muted small" style="margin-top:10px;margin-bottom:0">Mechanic logos &amp; profiles approve karni hain? <button class="text-link" type="button" data-open-provider-admin style="display:inline;padding:0;text-decoration:underline">Provider applications kholein →</button></p></div>
             </div>
 
             <div class="admin-panel" id="adminView-wallet">
@@ -719,18 +707,6 @@
               <p class="eyebrow">MECHANIC BOOKINGS</p><h2 class="admin-panel-title">Requests, fees &amp; refunds</h2>
               <p class="muted admin-fee-note">AutoAidra booking fee: <b>2%</b> of the booking amount.</p>
               <div id="adminBookingList" class="admin-list"></div>
-            </div>
-
-            <div class="admin-panel" id="adminView-providers">
-              <p class="eyebrow">MECHANICS &amp; PROVIDERS</p><h2 class="admin-panel-title">Approve workshops &amp; mechanics</h2>
-              <p class="muted admin-fee-note">Koi pre-added mechanic nahi hai. Provider apna form + logo submit karta hai; aap yahan approve karte hi woh Nearby Providers aur Booking dropdown mein aa jata hai.</p>
-              <div class="admin-chip-row" id="adminProviderFilters" style="margin-bottom:12px">
-                <button class="admin-chip active" data-provider-filter="all" type="button">All</button>
-                <button class="admin-chip" data-provider-filter="pending" type="button">Pending</button>
-                <button class="admin-chip" data-provider-filter="approved" type="button">Approved</button>
-                <button class="admin-chip" data-provider-filter="rejected" type="button">Rejected</button>
-              </div>
-              <div id="adminProvidersList" class="admin-list"></div>
             </div>
 
             <div class="admin-panel" id="adminView-staff">
@@ -862,10 +838,12 @@
     <!-- BOTTOM NAVIGATION -->
     <nav class="bottom-nav" aria-label="Primary app navigation">
       <button class="bottom-nav-item active" data-page="home" type="button"><svg class="icon" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5"/></svg><span data-i18n="nav.home">Home</span></button>
-      <button class="bottom-nav-item" data-page="services" type="button"><svg class="icon" viewBox="0 0 24 24"><path d="M14.7 6.3a5 5 0 0 0-6.4 6.4L3 18l3 3 5.3-5.3a5 5 0 0 0 6.4-6.4l-3 3-3-3 3-3Z"/></svg><span data-i18n="nav.services">Services</span></button>
-      <button class="bottom-nav-item" data-page="marketplace" type="button"><svg class="icon" viewBox="0 0 24 24"><path d="M6 8V6a6 6 0 1 1 12 0v2"/><path d="M3 8h18l-1 13H4L3 8Z"/></svg><span data-i18n="nav.buySell">Buy &amp; Sell</span></button>
+      <button class="bottom-nav-item" data-page="services" type="button"><svg class="icon icon-white" viewBox="0 0 24 24"><path d="M14.7 6.3a5 5 0 0 0-6.4 6.4L3 18l3 3 5.3-5.3a5 5 0 0 0 6.4-6.4l-3 3-3-3 3-3Z"/></svg><span data-i18n="nav.services">Services</span></button>
+      <button class="bottom-nav-item" data-page="marketplace" type="button"><svg class="icon icon-white" viewBox="0 0 24 24"><path d="M6 8V6a6 6 0 1 1 12 0v2"/><path d="M3 8h18l-1 13H4L3 8Z"/></svg><span data-i18n="nav.buySell">Buy &amp; Sell</span></button>
+      <button class="bottom-nav-item" data-page="mybookings" type="button"><svg class="icon" viewBox="0 0 24 24"><path d="M9 11l2 2 4-4"/><rect x="3" y="5" width="18" height="16" rx="2"/></svg><span data-i18n="nav.bookings">Bookings</span></button>
       <button class="bottom-nav-item" data-page="messages" type="button"><svg class="icon" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H7l-4 3v-7a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8Z"/></svg><span data-i18n="nav.messages">Messages</span></button>
       <button class="bottom-nav-item" data-page="profile" type="button"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg><span data-i18n="nav.profile">Profile</span></button>
+      <button class="bottom-nav-item" data-page="wallet" type="button"><svg class="icon icon-white" viewBox="0 0 24 24"><path d="M3 7h15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/><path d="M16 13h3"/></svg><span data-i18n="nav.wallet">AutoAidra Wallet</span></button>
     </nav>
   </div>
 
@@ -875,7 +853,7 @@
   <div class="modal hidden" id="serviceModal" aria-hidden="true"><div class="modal-box"><button class="modal-close" data-close type="button" aria-label="Close"><svg class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><p class="eyebrow">SERVICE DETAILS</p><h2 id="serviceModalTitle">Service</h2><p class="muted" id="serviceModalDescription"></p><p class="notice">Confirm your mechanic and estimated repair amount on the booking screen.</p><div class="button-row"><button class="btn btn-primary" id="serviceModalBook" type="button">Book this service</button><button class="btn btn-soft" data-close type="button">Close</button></div></div></div>
 
   <div class="toast" id="toast" role="status"></div>
-  <script src="local-api.js?v=10"></script>
-  <script src="script.js?v=10"></script>
+  <script src="local-api.js?v=11"></script>
+  <script src="script.js?v=11"></script>
 </body>
 </html>
