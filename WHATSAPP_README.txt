@@ -1,10 +1,12 @@
 AutoAidra — 100% Frontend Website (Koi backend nahi, koi server nahi)
 ====================================================================
 
-Live link (Primary): https://autoaidra.surge.sh
-Mirror link (GitHub Pages): https://tehreem123-says.github.io/autoaidra/
+Live link 1 (GitHub Pages): https://tehreem123-says.github.io/autoaidra/
+Live link 2 (GitHub Pages mirror): https://tehreem123-says.github.io/autoaidra-mirror/
+Surge link: https://autoaidra.surge.sh
+  (Surge ne account email verification ke liye pause kiya hai. tehreemramzan14@gmail.com ke inbox mein Surge verification link par click karte hi autoaidra.surge.sh foran live ho jayega — v10 files pehle se upload ho chuki hain.)
 
-- Online kholne ke liye upar wala Surge link use karein.
+- Online kholne ke liye upar wala GitHub Pages link use karein (ya mirror link).
 - Ya ZIP extract kar ke "index.html" par double-click karein (file:// par bhi chalta hai).
 - Na Python, na Node.js, na server.py/server.js, na localhost API chahiye.
 

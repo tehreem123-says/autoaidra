@@ -1,6 +1,6 @@
-**Live Website:** https://autoaidra.surge.sh
+**Live Website:** https://tehreem123-says.github.io/autoaidra/
 
-Mirror (GitHub Pages): https://tehreem123-says.github.io/autoaidra/
+Mirrors: https://tehreem123-says.github.io/autoaidra-mirror/ · https://autoaidra.surge.sh (Surge resumes instantly once the email verification link sent to `tehreemramzan14@gmail.com` is clicked)
 
 Source code repository: https://github.com/tehreem123-says/autoaidra
 
@@ -10,8 +10,8 @@ AutoAidra is a **100% frontend static website**. There is **no backend**, no Pyt
 
 ## How to open
 
-1. Open **https://autoaidra.surge.sh** in any browser (mobile or PC), **or**
-2. Open the mirror: **https://tehreem123-says.github.io/autoaidra/**, **or**
+1. Open **https://tehreem123-says.github.io/autoaidra/** in any browser (mobile or PC), **or**
+2. Open a mirror: **https://tehreem123-says.github.io/autoaidra-mirror/** or **https://autoaidra.surge.sh**, **or**
 3. Download and extract the ZIP and double-click **`index.html`** (works directly on `file://`).
 4. You can host this folder on any static host (Surge, GitHub Pages, Netlify, Vercel, etc.) — nothing to build or install.
 
