@@ -51,19 +51,31 @@ Login uses **Gmail + password only** (no OTP, no email verification link).
 - The 3 pre-seeded demo mechanics (`ahmed.motors@gmail.com`, `cityautoservice@gmail.com`, `islamabadgarage@gmail.com`) have been **removed** from new data and are automatically cleaned out of existing browsers on page load.
 - **Nearby Providers** only shows real mechanics who signed up as **Mechanic**, submitted their workshop application, and were **approved** by Admin.
 - The one-click **Mechanic** workspace button opens a private mechanic workspace for testing and **never** adds a fake mechanic to Nearby Providers.
+- **Provider form saves every field:** Name, shop name, contact, city, **Area**, full address, **Tagline**, **Working hours**, **Availability**, categories, description, charges, and **compressed shop logo** (with live preview, stored as a real `data:image/...` URL and shown on public cards and Admin review). Submitting again **updates the same application** (no duplicate shops) and re-fills your saved details when you reopen the page. Blank required fields or very short descriptions are rejected with a clear message.
+- **Admin → Mechanics & Providers tab:** Both the desktop sidebar and the mobile **Admin section** dropdown include **Mechanics & Providers** (with All / Pending / Approved / Rejected filter chips, shop logo, owner Gmail and Approve/Reject buttons). Approving a mechanic immediately makes them appear in **Nearby Providers / Services** and in the **Book a mechanic** dropdown (where **Book this mechanic** reliably pre-selects them).
 - **Zero fake bookings or payments:**
   - Until a real mechanic is registered and approved, **Mechanic bookings = 0**, **Active bookings = 0**, **Pending payments = Rs. 0**, **Revenue = Rs. 0**, and **Bank transfers = 0 records**.
   - Any old/orphan bookings without a real registered mechanic are removed automatically.
   - **No pre-added cars or sample ads:** Pre-seeded sample cars/listings (Toyota Corolla, Honda Civic, Honda CG 125, Brake pads) are completely removed from Buy & Sell — both on fresh installs and by cleaning old `localStorage` on page load. Only real listings created by sellers appear.
-  - **No pre-added rental cars:** Pre-added cars in **Rent a Car** (Toyota Corolla, Honda Civic, Suzuki Alto, Toyota Hiace) are removed — the list stays empty until real vehicles are added.
-  - Revenue is counted **only** from real paid listing fees (Car/Bike Rs. 500, Part 3%) and real booking fees (2% only after mechanic acceptance and on-screen confirmation).
+  - **No pre-added rental cars or Baraat packages:** Pre-added cars and Baraat packages (`bp1`–`bp3`) in **Rent a Car** are removed. **The rental provider creates their own cars and Baraat packages** using the forms on **Rent a Car** and can remove them anytime.
+  - Revenue is counted **only** from real paid listing fees (**Rs. 500 flat** for Car, Bike and Part, and **Rs. 500 flat** for rerun) and real booking fees (**2% only after mechanic acceptance and on-screen customer confirmation**).
 
 ## Buy & Sell (Cars, Bikes & Parts)
 
 - **Listing type** dropdown and Browse filter both include **Bikes**.
-- Listing fees: **Car = Rs. 500**, **Bike = Rs. 500**, **Car Part = 3%** of listed price, **Rerun = 3%**.
-- Listing fees are paid from AutoAidra Wallet after an on-screen confirmation modal (demo wallet — top up demo money first if balance is 0).
-- Admin reviews ads in **Admin → Marketplace** (`All / Cars / Bikes / Parts`).
+- Listing fees (flat, **no percentage/3% fees anywhere in marketplace**): **Car = Rs. 500**, **Bike = Rs. 500**, **Car Part = Rs. 500**, **Rerun = Rs. 500**.
+- **OLX-style flow:** The listing form is hidden until you press **Sell** (opens a modal with X / Back / Escape / backdrop close). After Admin approval the ad appears in **Browse listings**; tapping an ad opens its **Ad details** page (photos, price, details, seller info, **Message Seller**, Email, Back).
+- **Message Seller & voice notes:** Message Seller opens a buyer↔seller conversation thread saved in `localStorage`. Users on the **same device/browser** can sign in to the seller account and reply. **Record voice message** records real microphone audio and shows a playable `<audio>` player (mic/permission/storage errors are reported honestly).
+- **How payment deduction works (local demo wallet only — no real bank charge):**
+  1. **Add money** in **Wallet** adds demo balance to your local wallet. Four methods are shown with their details:
+     - **Bank transfer:** account title, bank name, IBAN/account number + sender details form (IBAN validation).
+     - **EasyPaisa** and **JazzCash:** mobile/account number and sender name fields.
+     - **Card:** cardholder name, card number (12–19 digits), expiry, CVV (3–4 digits) — CVV is **never stored** and card numbers are stored **masked** (`**** **** **** 1234`, last 4 only). Demo money is clearly labeled; selecting any method **adds local demo balance, it does not charge your real bank/card**.
+  2. **Listing fee deduction:** After **Sell → Continue to payment**, a confirmation modal shows the exact breakdown (`Wallet balance (before)`, `Fee deduction: − Rs. 500`, `Balance after deduction`) and next status (**Pending Admin review**). Clicking **Confirm & Pay Rs. 500** deducts Rs. 500 from the wallet, moves the ad to **My ads → Pending** / Seller **Pending** with a clear status banner, and records a deduction entry in Wallet history. If balance is insufficient, the button becomes **Add Money** and goes **straight to Wallet → Add Money** in one click (no second modal, nothing deducted). Paying an unpaid listing from Seller page uses the same breakdown modal.
+  3. **Admin approval:** In **Admin → Marketplace** Admin approves the ad → it becomes **Active** and appears in **Buy & Sell → Browse listings**.
+  4. **Mechanic 2% fee:** Charged **only after the mechanic accepts** a booking **and** the customer confirms in the on-screen payment modal (which shows repair estimate, fee deduction, wallet before/after, and explains the remaining repair amount is paid directly to the mechanic by Cash / EasyPaisa / JazzCash / Bank Transfer). Paying before acceptance is blocked by the local API. Revenue and Finance reflect real fees only (Rs. 0.00 when there are none).
+- **Back & Sign in/out everywhere:** Prominent **← Back** on every page, **Back/Sign in/Sign out** buttons in the header, modal X/Escape/backdrop close, browser/Android Back (closes modals first, never loops). **Admin** dashboard on mobile has a clean **Admin section** dropdown + wrapped buttons (including **Mechanics & Providers** and **Staff Management**).
+- **True Light vs Dark themes:** Light theme has light background, white cards and dark text; Dark theme has dark navy background, dark blue cards and light text — with readable badges and buttons in both.
 
 ## AI Assistant (Urdu & English Q&A Only)
 

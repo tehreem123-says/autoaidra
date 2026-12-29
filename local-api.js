@@ -111,6 +111,30 @@
     const goodTx = db.walletTx.filter(t => !badTx(t));
     if (goodTx.length !== db.walletTx.length) { db.walletTx = goodTx; changed = true; }
 
+    // Rentals: remove old seeded baraat packages (bp1-bp3) and orphan bookings that point to them.
+    if (!db.rentals || typeof db.rentals !== "object") { db.rentals = { vehicles: [], packages: [], bookings: [] }; changed = true; }
+    if (!Array.isArray(db.rentals.vehicles)) { db.rentals.vehicles = []; changed = true; }
+    if (!Array.isArray(db.rentals.packages)) { db.rentals.packages = []; changed = true; }
+    if (!Array.isArray(db.rentals.bookings)) { db.rentals.bookings = []; changed = true; }
+    const beforePkgs = db.rentals.packages.length;
+    db.rentals.packages = db.rentals.packages.filter(p => p && p.ownerEmail && !/^bp[0-9]+$/.test(String(p.id || "")) && !p.isSeeded);
+    if (db.rentals.packages.length !== beforePkgs) changed = true;
+    const beforeVeh = db.rentals.vehicles.length;
+    db.rentals.vehicles = db.rentals.vehicles.filter(v => v && v.ownerEmail && !/^rv[0-9]+$/.test(String(v.id || "")) && !v.isSeeded);
+    if (db.rentals.vehicles.length !== beforeVeh) changed = true;
+    const validRentalCarIds = new Set(db.rentals.vehicles.map(v => String(v.id)));
+    const validPackageIds = new Set(db.rentals.packages.map(p => String(p.id)));
+    const beforeRb = db.rentals.bookings.length;
+    db.rentals.bookings = db.rentals.bookings.filter(b => {
+      if (!b) return false;
+      if (String(b.type) === "baraat") return validPackageIds.has(String(b.packageId || ""));
+      // keep regular bookings only if car still exists (or legacy with title)
+      if (b.carId && /^rv[0-9]+$/.test(String(b.carId))) return validRentalCarIds.has(String(b.carId));
+      return validRentalCarIds.has(String(b.carId || "")) || (!b.carId && !!b.title);
+    });
+    if (db.rentals.bookings.length !== beforeRb) changed = true;
+    if (!Array.isArray(db.messages)) { db.messages = []; changed = true; }
+
     // If there is zero real collected revenue, any old bank transfer history was settled against demo revenue -> clear it
     const adRev = db.ads.filter(a => a.paymentStatus === "paid" && !a.isSample).reduce((s, a) => s + Number(a.fee || 0), 0);
     const bkRev = validBookings.filter(b => b.paymentStatus === "paid").reduce((s, b) => s + Number(b.bookingFee || 0), 0);
@@ -144,7 +168,8 @@
   }
   function freshSettings() {
     return {
-      car_ad_fee_fixed: 500, part_ad_fee_percent: 3, rerun_fee_percent: 3, booking_fee_percent: 2,
+      // Flat Rs. 500 ad listing fee for ALL categories (Car/Bike/Part). Rerun is also flat Rs. 500.
+      car_ad_fee_fixed: 500, ad_rerun_fee_fixed: 500, booking_fee_percent: 2,
       ad_duration_days: 30, rerun_duration_days: 30,
       bank_account: "AutoAidra Business Account (demo)", settlement_mode: "manual",
       settlement_schedule: "", payment_provider_status: "Frontend demo mode — no live payouts"
@@ -155,9 +180,9 @@
     const db = {
       users: [], sessions: {}, vehicles: [], providerApplications: [], walletTx: [],
       bookings: [], ads: [], adjustments: [], transfers: [], staffRoles: [
-        { email: ADMIN_EMAIL, name: "AutoAidra Admin", role: "Owner / Admin", canFinance: true, createdAt: t }
+        { email: ADMIN_EMAIL, name: "AutoAidra Admin", role: "Owner / Admin", canFinance: true, isOwner: true, createdAt: t }
       ], staffActivity: [], settings: freshSettings(),
-      rentals: { bookings: [] }
+      rentals: { vehicles: [], packages: [], bookings: [] }, messages: []
     };
     // demo admin
     db.users.push({ email: ADMIN_EMAIL, name: "AutoAidra Admin", phone: "", accountType: "admin", onboardingComplete: true, passwordHash: "plain:" + ADMIN_PASSWORD, createdAt: t });
@@ -173,21 +198,23 @@
   function settings(db) { return { ...freshSettings(), ...(db.settings || {}) }; }
   function feePayload(db) {
     const s = settings(db);
-    const carFixed = Number(s.car_ad_fee_fixed ?? 500);
-    const partPct = Number(s.part_ad_fee_percent ?? 3);
-    const rerunPct = Number(s.rerun_fee_percent ?? 3);
+    const adFixed = Number(s.car_ad_fee_fixed ?? 500);
+    const rerunFixed = Number(s.ad_rerun_fee_fixed ?? s.rerun_fee_fixed ?? 500);
     const bookingPct = Number(s.booking_fee_percent ?? 2);
+    const flatLabel = `Rs. ${adFixed} fixed`;
     return {
-      carAdFeeFixed: carFixed, partAdFeePercent: partPct, rerunFeePercent: rerunPct, adFeePercent: partPct, bookingFeePercent: bookingPct,
-      carAdFeeLabel: `Rs. ${carFixed} fixed`, partAdFeeLabel: `${partPct}% of listed price`, rerunFeeLabel: `${rerunPct}% of listed price`,
+      carAdFeeFixed: adFixed, adRerunFeeFixed: rerunFixed, bookingFeePercent: bookingPct,
+      carAdFeeLabel: flatLabel, partAdFeeLabel: flatLabel, bikeAdFeeLabel: flatLabel, rerunFeeLabel: `Rs. ${rerunFixed} fixed`,
+      // Backward-compat keys kept for older tests/UI readers (values represent fixed fee now)
+      partAdFeePercent: adFixed, rerunFeePercent: rerunFixed, adFeePercent: adFixed,
       bookingFeeLabel: `${bookingPct}% of booking amount`
     };
   }
-  function adListingFee(db, category, price) {
+  function adListingFee(db, _category, _price) {
     const f = feePayload(db);
-    return (category === "car" || category === "bike") ? round2(f.carAdFeeFixed) : round2(Number(price || 0) * f.partAdFeePercent / 100);
+    return round2(f.carAdFeeFixed);
   }
-  function adRerunFee(db, price) { const f = feePayload(db); return round2(Number(price || 0) * f.rerunFeePercent / 100); }
+  function adRerunFee(db, _price) { const f = feePayload(db); return round2(f.adRerunFeeFixed); }
   function round2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
   function err(status, message, extra) { const e = new Error(message); e.status = status; e.data = { error: message, ...(extra || {}) }; return e; }
   function validGmail(email) { return /^[a-z0-9._%+-]+@gmail\.com$/i.test(String(email || "").trim()); }
@@ -250,7 +277,7 @@
     return round2((db.walletTx || []).filter(t => t.email === email && ["completed","paid"].includes(t.status))
       .reduce((sum, t) => sum + (credits.has(t.kind) ? Number(t.amount) : -Number(t.amount)), 0));
   }
-  function txOut(t) { return { id: t.id, description: t.description, kind: t.kind, amount: t.amount, status: t.status, createdAt: t.createdAt }; }
+  function txOut(t) { return { id: t.id, description: t.description, kind: t.kind, amount: t.amount, status: t.status, createdAt: t.createdAt, method: t.method || "", reference: t.reference || "", paymentMeta: t.paymentMeta || "" }; }
 
   function adStatusFor(row) {
     const expired = !!(row.expiresAt && row.expiresAt <= now());
@@ -265,13 +292,13 @@
     return db;
   }
 
-  // No pre-added rental cars — only real vehicles added by users/rental providers appear.
-  const rentalVehicles = [];
-  const baraatPackages = [
-    { id: "bp1", title: "Classic Baraat Package", description:"Decorated premium sedan, chauffeur, 5 hours city coverage.", price: 35000, duration:"5 hours", available:true },
-    { id: "bp2", title: "Premium Baraat Package", description:"Luxury SUV with decoration, chauffeur, 8 hours coverage.", price: 65000, duration:"8 hours", available:true },
-    { id: "bp3", title: "Royal Wedding Package", description:"Two decorated vehicles, chauffeur, full-day wedding coverage.", price: 120000, duration:"Full day", available:true }
-  ];
+  function publicUserName(db, email) {
+    const e = String(email || "").toLowerCase();
+    const u = (db.users || []).find(x => String(x.email || "").toLowerCase() === e);
+    return (u && (u.name || u.email)) || email || "User";
+  }
+  function rentalVehicles(db) { return (db.rentals && Array.isArray(db.rentals.vehicles)) ? db.rentals.vehicles : []; }
+  function baraatPackages(db) { return (db.rentals && Array.isArray(db.rentals.packages)) ? db.rentals.packages : []; }
 
   function normalizeBookings(db) {
     db.bookings = (db.bookings || []).map(b => ({ acceptanceStatus: b.acceptanceStatus || "pending", paymentStatus: b.paymentStatus || "pending", refundStatus: b.refundStatus || "none", ...b }));
@@ -407,22 +434,68 @@
       const user = requireUser(db);
       const amount = round2(body.amount);
       if (!(amount > 0)) throw err(400, "Enter an amount greater than zero.");
-      const t = { id: uid(), email:user.email, description:"Wallet top-up (demo)", kind:"topup", amount, status:"completed", createdAt: now(), relatedType:"wallet", relatedId:"" };
+      const method = String(body.method || "demo").trim().toLowerCase();
+      const allowed = ["bank","easypaisa","jazzcash","card","demo"];
+      if (!allowed.includes(method)) throw err(400, "Choose a valid payment method.");
+      let description = "Wallet top-up (demo)";
+      let reference = "";
+      let paymentMeta = "";
+      if (method === "card") {
+        const cardName = String(body.cardName || "").trim();
+        const cardNumber = String(body.cardNumber || "").replace(/\D+/g, "");
+        const cardExpiry = String(body.cardExpiry || "").trim();
+        const cardCvv = String(body.cardCvv || "").replace(/\D+/g, "");
+        if (cardName.length < 2) throw err(400, "Enter the card holder name.");
+        if (cardNumber.length < 12 || cardNumber.length > 19) throw err(400, "Enter a valid card number.");
+        if (!/^(0[1-9]|1[0-2])\/?([0-9]{2})$/.test(cardExpiry)) throw err(400, "Enter card expiry as MM/YY.");
+        if (cardCvv.length < 3 || cardCvv.length > 4) throw err(400, "Enter a valid 3-4 digit CVV.");
+        const last4 = cardNumber.slice(-4);
+        description = `Wallet top-up (card **** ${last4})`;
+        reference = `**** **** **** ${last4}`;
+        paymentMeta = cardName;
+        // cardCvv is validated but NEVER stored
+      } else if (method === "easypaisa" || method === "jazzcash") {
+        const mobile = String(body.mobileNumber || body.accountNumber || "").replace(/\D+/g, "");
+        if (mobile.length < 10 || mobile.length > 13) throw err(400, `Enter a valid ${method === "easypaisa" ? "EasyPaisa" : "JazzCash"} mobile/account number.`);
+        const accountName = String(body.accountName || "").trim();
+        description = `Wallet top-up (${method === "easypaisa" ? "EasyPaisa" : "JazzCash"} ${mobile.slice(-4).padStart(mobile.length, "*")})`;
+        reference = mobile;
+        paymentMeta = accountName;
+      } else if (method === "bank") {
+        const accountName = String(body.accountName || "").trim();
+        const bankName = String(body.bankName || "").trim();
+        const accountNumber = String(body.accountNumber || "").trim();
+        const referenceNo = String(body.referenceNo || "").trim();
+        if (accountName.length < 2) throw err(400, "Enter the bank account holder name.");
+        if (bankName.length < 2) throw err(400, "Enter the bank name.");
+        if (accountNumber.length < 6) throw err(400, "Enter a valid bank account / IBAN number.");
+        description = `Wallet top-up (bank transfer${bankName ? " - " + bankName : ""})`;
+        reference = referenceNo || accountNumber;
+        paymentMeta = accountName;
+      }
+      const t = { id: uid(), email:user.email, description, kind:"topup", amount, status:"completed", createdAt: now(), relatedType:"wallet", relatedId:"", method, reference, paymentMeta };
       db.walletTx.push(t); save(db);
-      return { success:true, status:"completed", balance: walletBalance(db,user.email), transactionId:t.id, message:"Demo money added to your wallet." };
+      return { success:true, status:"completed", balance: walletBalance(db,user.email), transactionId:t.id, method, message:"Money added to your wallet (frontend demo record)." };
     }
 
     // provider applications
     if (pathname === "/api/provider-applications" && m === "POST") {
       const user = requireUser(db);
+      const existingApp = (db.providerApplications||[]).find(a => String(a.email||"").toLowerCase() === user.email.toLowerCase());
       const item = {
-        id: uid(), email:user.email, fullName:String(body.fullName||"").trim(), businessName:String(body.businessName||"").trim(),
+        id: existingApp ? existingApp.id : uid(), email:user.email, fullName:String(body.fullName||"").trim(), businessName:String(body.businessName||"").trim(),
         contactNumber:String(body.contactNumber||"").trim(), location:String(body.location||"").trim(), city:String(body.city||"").trim(),
+        area:String(body.area||"").trim(), tagline:String(body.tagline||"").trim(), workingHours:String(body.workingHours||"").trim(), availability:String(body.availability||"Available").trim(),
         serviceCategories: Array.isArray(body.serviceCategories)?body.serviceCategories:[], vehicleCategories: Array.isArray(body.vehicleCategories)?body.vehicleCategories:[],
         description:String(body.description||"").trim(), serviceCharges:Number(body.serviceCharges||0), checkingCharges:Number(body.checkingCharges||0), travelCharges:Number(body.travelCharges||0),
-        status:"pending", createdAt: now()
+        logo: (typeof body.logo === "string" && body.logo.startsWith("data:image/") && body.logo.length < 700000) ? body.logo : (existingApp && !body.logo ? existingApp.logo : ""),
+        status:"pending", createdAt: existingApp ? existingApp.createdAt : now()
       };
+      if (!item.fullName || !item.businessName || !item.contactNumber || !item.city || !item.location) throw err(400, "Fill your name, shop name, contact number, city and full address.");
+      if (item.description.length < 10) throw err(400, "Business description kam az kam 10 characters likhein.");
+      if (![item.serviceCharges, item.checkingCharges, item.travelCharges].every(n => Number.isFinite(n) && n >= 0)) throw err(400, "Charges valid non-negative amounts hone chahiye.");
       user.accountType = "provider";
+      if (existingApp) { Object.assign(existingApp, item); save(db); return existingApp; }
       db.providerApplications.push(item); save(db); return item;
     }
     if (pathname === "/api/provider-applications" && m === "GET") {
@@ -433,9 +506,10 @@
     if (pathname === "/api/admin/providers" && m === "GET") {
       requireAdmin(db);
       return (db.providerApplications||[]).slice().sort((a,b)=>b.createdAt-a.createdAt).map(a => ({
-        id:a.id, fullName:a.fullName, businessName:a.businessName, contactNumber:a.contactNumber, location:a.location, city:a.city,
+        id:a.id, email:a.email, fullName:a.fullName, businessName:a.businessName, contactNumber:a.contactNumber, location:a.location, city:a.city,
+        area:a.area||"", tagline:a.tagline||"", workingHours:a.workingHours||"", availability:a.availability||"Available",
         serviceCategories:a.serviceCategories||[], vehicleCategories:a.vehicleCategories||[], description:a.description, serviceCharges:a.serviceCharges,
-        checkingCharges:a.checkingCharges, travelCharges:a.travelCharges, status:a.status
+        checkingCharges:a.checkingCharges, travelCharges:a.travelCharges, logo:a.logo||"", status:a.status
       }));
     }
     const provReview = path.match(/^\/api\/admin\/providers\/([^/]+)\/review$/);
@@ -453,8 +527,8 @@
     if (pathname === "/api/mechanics" && m === "GET") {
       requireUser(db);
       return (db.providerApplications||[]).filter(a => a.status === "approved").sort((a,b)=>b.createdAt-a.createdAt).map(a => ({
-        id:a.id, name:a.businessName || a.fullName, city:a.city, categories:a.serviceCategories||[], description:a.description,
-        serviceCharges:a.serviceCharges, checkingCharges:a.checkingCharges, travelCharges:a.travelCharges,
+        id:a.id, name:a.businessName || a.fullName, city:a.city, area:a.area||"", tagline:a.tagline||"", workingHours:a.workingHours||"", availability:a.availability||"Available", categories:a.serviceCategories||[], description:a.description,
+        serviceCharges:a.serviceCharges, checkingCharges:a.checkingCharges, travelCharges:a.travelCharges, logo:a.logo||"",
         paymentMethods:["Cash","JazzCash","Easypaisa","Bank Transfer"]
       }));
     }
@@ -511,7 +585,15 @@
       requireUser(db);
       return (db.ads || []).filter(a => adStatusFor(a).status === "active")
         .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
-        .map(a => ({ id: a.id, ownerEmail: a.ownerEmail, category: a.category, title: a.title, description: a.description || "", images: a.images || [], listedPrice: a.listedPrice, createdAt: a.createdAt }));
+        .map(a => ({ id: a.id, ownerEmail: a.ownerEmail, ownerName: publicUserName(db, a.ownerEmail), category: a.category, title: a.title, description: a.description || "", images: a.images || [], listedPrice: a.listedPrice, fee: a.fee, status: adStatusFor(a).status, createdAt: a.createdAt }));
+    }
+    const adGet = path.match(/^\/api\/marketplace\/ads\/([^/]+)$/);
+    if (adGet && m === "GET") {
+      requireUser(db);
+      const ad = (db.ads||[]).find(a => String(a.id) === decodeURIComponent(adGet[1]));
+      if (!ad) throw err(404, "Ad not found.");
+      const st = adStatusFor(ad);
+      return { id:ad.id, ownerEmail:ad.ownerEmail, ownerName: publicUserName(db, ad.ownerEmail), category:ad.category, title:ad.title, description:ad.description||"", images:ad.images||[], listedPrice:ad.listedPrice, fee:ad.fee, paymentStatus:ad.paymentStatus, reviewStatus:ad.reviewStatus, status: st.status, expired: st.expired, createdAt: ad.createdAt, expiresAt: ad.expiresAt || null };
     }
     if (pathname === "/api/marketplace/my-ads" && m === "GET") {
       const user = requireUser(db);
@@ -562,9 +644,45 @@
       return { success:true, status:"paid", balance: walletBalance(db,user.email), fee, message:"Rerun payment successful. Your ad is pending review again." };
     }
 
-    // rentals (frontend-only local catalog)
-    if (pathname === "/api/rentals/vehicles" && m === "GET") { requireUser(db); return rentalVehicles; }
-    if (pathname === "/api/rentals/packages" && m === "GET") { requireUser(db); return baraatPackages; }
+    // rentals (user-created, frontend-only local data)
+    if (pathname === "/api/rentals/vehicles" && m === "GET") { requireUser(db); return rentalVehicles(db); }
+    if (pathname === "/api/rentals/packages" && m === "GET") { requireUser(db); return baraatPackages(db); }
+    if (pathname === "/api/rentals/vehicles" && m === "POST") {
+      const user = requireUser(db); if (!db.rentals) db.rentals = { vehicles: [], packages: [], bookings: [] };
+      const title = String(body.title || body.name || "").trim();
+      const dailyRate = round2(body.dailyRate);
+      if (!title) throw err(400, "Enter the car/vehicle title.");
+      if (!(dailyRate > 0)) throw err(400, "Enter a valid daily rate.");
+      const item = { id: uid(), ownerEmail: user.email, ownerName: user.name || user.email, title, make: String(body.make||"").trim(), model: String(body.model||"").trim(), year: String(body.year||"").trim(), city: String(body.city||"").trim(), seats: String(body.seats||"").trim(), transmission: String(body.transmission||"").trim(), dailyRate, available: body.available !== false, createdAt: now() };
+      db.rentals.vehicles.push(item); save(db); return { success:true, vehicle: item, message:"Rental car saved." };
+    }
+    if (pathname === "/api/rentals/packages" && m === "POST") {
+      const user = requireUser(db); if (!db.rentals) db.rentals = { vehicles: [], packages: [], bookings: [] };
+      const title = String(body.title || body.name || "").trim();
+      const price = round2(body.price);
+      const description = String(body.description || "").trim();
+      const duration = String(body.duration || "").trim();
+      if (!title) throw err(400, "Enter a package name.");
+      if (!(price > 0)) throw err(400, "Enter a valid package price.");
+      const item = { id: uid(), ownerEmail: user.email, ownerName: user.name || user.email, title, description, duration, price, available: body.available !== false, createdAt: now() };
+      db.rentals.packages.push(item); save(db); return { success:true, package: item, message:"Baraat package saved." };
+    }
+    const rentalVehicleDel = path.match(/^\/api\/rentals\/vehicles\/([^/]+)$/);
+    if (rentalVehicleDel && m === "DELETE") {
+      const user = requireUser(db); const id = decodeURIComponent(rentalVehicleDel[1]);
+      const before = (db.rentals?.vehicles||[]).length;
+      db.rentals.vehicles = (db.rentals?.vehicles||[]).filter(v => !(String(v.id) === id && String(v.ownerEmail||"").toLowerCase() === user.email.toLowerCase()));
+      if (db.rentals.vehicles.length === before) throw err(404, "Rental car not found (or not yours).");
+      save(db); return { success:true };
+    }
+    const rentalPackageDel = path.match(/^\/api\/rentals\/packages\/([^/]+)$/);
+    if (rentalPackageDel && m === "DELETE") {
+      const user = requireUser(db); const id = decodeURIComponent(rentalPackageDel[1]);
+      const before = (db.rentals?.packages||[]).length;
+      db.rentals.packages = (db.rentals?.packages||[]).filter(p => !(String(p.id) === id && String(p.ownerEmail||"").toLowerCase() === user.email.toLowerCase()));
+      if (db.rentals.packages.length === before) throw err(404, "Package not found (or not yours).");
+      save(db); return { success:true };
+    }
     if (pathname === "/api/rentals/bookings" && m === "GET") {
       const user = requireUser(db);
       const list = (db.rentals?.bookings || []).filter(b => b.email === user.email).sort((a,b)=>b.createdAt-a.createdAt);
@@ -572,25 +690,78 @@
     }
     if (pathname === "/api/rentals/bookings" && m === "POST") {
       const user = requireUser(db);
-      if (!db.rentals) db.rentals = { bookings: [] };
+      if (!db.rentals) db.rentals = { vehicles: [], packages: [], bookings: [] };
       if (String(body.type||"") === "baraat") {
-        const pkg = baraatPackages.find(p => p.id === String(body.packageId||""));
+        const pkg = baraatPackages(db).find(p => String(p.id) === String(body.packageId||""));
         if (!pkg) throw err(400, "Select a Baraat package.");
         if (!body.eventDate) throw err(400, "Select an event date.");
-        const booking = { id: uid(), email:user.email, type:"baraat", packageId: pkg.id, title: pkg.title, eventDate: String(body.eventDate), location: String(body.location||""), duration: pkg.duration || "?", price: pkg.price, status:"pending", paymentStatus:"pending", createdAt: now() };
+        const booking = { id: uid(), email:user.email, type:"baraat", packageId: pkg.id, title: pkg.title, ownerEmail: pkg.ownerEmail || "", eventDate: String(body.eventDate), location: String(body.location||""), duration: pkg.duration || "?", price: round2(pkg.price), status:"pending", paymentStatus:"pending", createdAt: now() };
         db.rentals.bookings.push(booking); save(db);
         return { success:true, message:"Baraat package request saved (frontend demo).", booking };
       }
-      const car = rentalVehicles.find(v => v.id === String(body.carId||""));
-      if (!car) throw err(400, "Select a car.");
+      const car = rentalVehicles(db).find(v => String(v.id) === String(body.carId||""));
+      if (!car) throw err(400, "Select a rental car.");
       const pickup = String(body.pickupDate||""); const ret = String(body.returnDate||"");
       if (!pickup || !ret) throw err(400, "Select pickup and return dates.");
       const days = Math.max(0, Math.round((new Date(ret) - new Date(pickup)) / 86400000));
       if (!(days > 0)) throw err(400, "Return date must be after pickup date.");
       const price = round2(days * Number(car.dailyRate || 0));
-      const booking = { id: uid(), email:user.email, type:"regular", carId: car.id, title: car.title, pickupDate: pickup, returnDate: ret, duration: days, price, status:"pending", paymentStatus:"pending", createdAt: now() };
+      const booking = { id: uid(), email:user.email, type:"regular", carId: car.id, title: car.title, ownerEmail: car.ownerEmail || "", pickupDate: pickup, returnDate: ret, duration: days, price, status:"pending", paymentStatus:"pending", createdAt: now() };
       db.rentals.bookings.push(booking); save(db);
       return { success:true, message:"Rental booking request saved (frontend demo).", booking };
+    }
+
+    // messages (local-only threaded conversations)
+    if (pathname === "/api/messages/threads" && m === "GET") {
+      const user = requireUser(db);
+      const me = user.email.toLowerCase();
+      const msgs = (db.messages || []).filter(m => String(m.fromEmail||"").toLowerCase() === me || String(m.toEmail||"").toLowerCase() === me)
+        .sort((a,b)=> (b.createdAt||0)-(a.createdAt||0));
+      const map = new Map();
+      for (const m of msgs) {
+        const other = String(m.fromEmail||"").toLowerCase() === me ? String(m.toEmail||"") : String(m.fromEmail||"");
+        const key = other + "|" + String(m.adId || "");
+        if (!map.has(key)) map.set(key, { otherEmail: other, otherName: publicUserName(db, other), adId: m.adId || "", adTitle: m.adTitle || "", lastMessage: m.text || (m.audio ? "Voice message" : ""), lastAt: m.createdAt, unread: 0 });
+        const th = map.get(key);
+        if (!m.read && String(m.toEmail||"").toLowerCase() === me) th.unread += 1;
+      }
+      return Array.from(map.values());
+    }
+    if (pathname === "/api/messages/thread" && m === "GET") {
+      const user = requireUser(db);
+      const me = user.email.toLowerCase();
+      const other = String(q("with") || "").trim().toLowerCase();
+      const adId = String(q("adId") || "").trim();
+      if (!other) throw err(400, "Select a conversation.");
+      const items = (db.messages || []).filter(m => {
+        const from = String(m.fromEmail||"").toLowerCase(); const to = String(m.toEmail||"").toLowerCase();
+        const pair = (from === me && to === other) || (from === other && to === me);
+        const adOk = !adId || String(m.adId||"") === adId;
+        return pair && adOk;
+      }).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0)).map(m => ({ ...m, mine: String(m.fromEmail||"").toLowerCase() === me }));
+      for (const m of (db.messages||[])) {
+        if (String(m.toEmail||"").toLowerCase() === me && String(m.fromEmail||"").toLowerCase() === other && (!adId || String(m.adId||"") === adId)) m.read = true;
+      }
+      try { save(db); } catch (e) {}
+      return { otherEmail: other, otherName: publicUserName(db, other), adId, messages: items };
+    }
+    if (pathname === "/api/messages" && m === "POST") {
+      const user = requireUser(db);
+      const toEmail = String(body.toEmail || "").trim().toLowerCase();
+      const text = String(body.text || "").trim();
+      const audio = typeof body.audio === "string" && body.audio.startsWith("data:audio/") && body.audio.length < 2500000 ? body.audio : "";
+      const adId = String(body.adId || "").trim();
+      const adTitle = String(body.adTitle || "").trim();
+      if (!toEmail || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(toEmail)) throw err(400, "Message recipient is missing.");
+      if (toEmail === user.email.toLowerCase()) throw err(400, "You cannot message yourself.");
+      if (!text && !audio) throw err(400, "Write a message or record a voice note.");
+      if (!db.users.find(u => String(u.email||"").toLowerCase() === toEmail)) throw err(404, "Recipient account was not found on this device.");
+      const msg = { id: uid(), fromEmail: user.email, fromName: user.name || user.email, toEmail, toName: publicUserName(db, toEmail), text: text.slice(0, 2000), audio, adId, adTitle, createdAt: now(), read: false };
+      if (!Array.isArray(db.messages)) db.messages = [];
+      db.messages.push(msg);
+      if (db.messages.length > 400) db.messages = db.messages.slice(-400);
+      save(db);
+      return { success:true, message: msg };
     }
 
     // ---------- ADMIN ----------
@@ -677,7 +848,7 @@
         const fee=Number(a.fee||0);
         if (inRange(a.createdAt)) {
           if (a.category==='car') carAds+=fee; else if (a.category==='bike') bikeAds+=fee; else partsAds+=fee;
-          transactions.push({ id:a.id, date:a.createdAt, source:a.category==='car'?'Car Ads':(a.category==='bike'?'Bike Ads':'Parts Ads'), title:a.title, gross:a.listedPrice, rate:a.category==='part'?feePayload(db).partAdFeeLabel:feePayload(db).carAdFeeLabel, fee, status:'paid' });
+          transactions.push({ id:a.id, date:a.createdAt, source:a.category==='car'?'Car Ads':(a.category==='bike'?'Bike Ads':'Parts Ads'), title:a.title, gross:a.listedPrice, rate:feePayload(db).carAdFeeLabel, fee, status:'paid' });
         }
       }
       for (const b of bks) { const fee=Number(b.bookingFee||0); if (inRange(b.createdAt)) mechanicBookings+=fee; if (inRange(b.createdAt)) transactions.push({ id:b.id, date:b.createdAt, source:'Mechanic Bookings', title:b.service, gross:b.amount, rate: feePayload(db).bookingFeeLabel, fee, status:'paid' }); }
@@ -729,9 +900,9 @@
       requireAdmin(db);
       const ads = (db.ads||[]).slice().sort((a,b)=>b.createdAt-a.createdAt).map(a => {
         const st = adStatusFor(a);
-        return { id:a.id, ownerEmail:a.ownerEmail, category:a.category, title:a.title, images:a.images||[], listedPrice:a.listedPrice, fee:a.fee, isSample:!!a.isSample, feeLabel: a.category==='part'?feePayload(db).partAdFeeLabel:feePayload(db).carAdFeeLabel, paymentStatus:a.paymentStatus, reviewStatus:a.reviewStatus, expiresAt:a.expiresAt||null, expired:st.expired, rerunOf:a.rerunOf||'', rerunPaid:!!a.rerunPaid, createdAt:a.createdAt };
+        return { id:a.id, ownerEmail:a.ownerEmail, category:a.category, title:a.title, images:a.images||[], listedPrice:a.listedPrice, fee:a.fee, isSample:!!a.isSample, feeLabel: feePayload(db).carAdFeeLabel, paymentStatus:a.paymentStatus, reviewStatus:a.reviewStatus, expiresAt:a.expiresAt||null, expired:st.expired, rerunOf:a.rerunOf||'', rerunPaid:!!a.rerunPaid, createdAt:a.createdAt };
       });
-      return { ads, fees: feePayload(db), adFeePercent: feePayload(db).partAdFeePercent, adDurationDays: Number(settings(db).ad_duration_days||30) };
+      return { ads, fees: feePayload(db), adDurationDays: Number(settings(db).ad_duration_days||30) };
     }
     const adReview = path.match(/^\/api\/admin\/marketplace\/ads\/([^/]+)\/review$/);
     if (adReview && m === 'POST') {
@@ -803,11 +974,12 @@
     }
     if (pathname === '/api/admin/settings' && (m === 'PUT' || m === 'POST')) {
       const actor = requireFinance(db); const s=settings(db);
-      const map = { bankAccount:'bank_account', settlementMode:'settlement_mode', schedule:'settlement_schedule', providerStatus:'payment_provider_status', adDurationDays:'ad_duration_days', rerunDurationDays:'rerun_duration_days', carAdFeeFixed:'car_ad_fee_fixed', partAdFeePercent:'part_ad_fee_percent', rerunFeePercent:'rerun_fee_percent', bookingFeePercent:'booking_fee_percent' };
+      const map = { bankAccount:'bank_account', settlementMode:'settlement_mode', schedule:'settlement_schedule', providerStatus:'payment_provider_status', adDurationDays:'ad_duration_days', rerunDurationDays:'rerun_duration_days', carAdFeeFixed:'car_ad_fee_fixed', adRerunFeeFixed:'ad_rerun_fee_fixed', bookingFeePercent:'booking_fee_percent' };
       const updated=[]; for (const [k,col] of Object.entries(map)) { if (body[k] !== undefined) { let v = body[k]; if (col==='settlement_mode' && !['manual','automatic'].includes(String(v))) throw err(400,'Settlement mode must be manual or automatic.'); if (typeof v === 'number' && v < 0) throw err(400,'Fee and duration settings must be non-negative numbers.'); s[col]= (col.endsWith('_days')? Number(v): (typeof v==='number'? Number(v): String(v))); updated.push(col); } }
+      // Keep backward-compat: old clients may send partAdFeePercent/rerunFeePercent, ignore for fixed-fee model.
       if (!updated.length) throw err(400,'No settings supplied.');
       db.settings = s; db.staffActivity.unshift({ id:uid(), actorEmail:actor.email, action:'settings_updated', detail: updated.join(', '), createdAt: now() }); save(db);
-      return { success:true, updated };
+      return { success:true, updated, fees: feePayload(db) };
     }
 
     throw err(404, "This feature is not available in the frontend demo.");

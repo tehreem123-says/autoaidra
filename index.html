@@ -8,7 +8,7 @@
   <title>AutoAidra | Vehicle Care, On Demand</title>
   <link rel="icon" href="assets/logo-user.png">
   <!-- Frontend-only static website: works by opening index.html directly (no backend/server required). -->
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=10">
 </head>
 <body data-theme="light">
 
@@ -113,6 +113,8 @@
           <button class="icon-button" id="notificationsButton" aria-label="Notifications">
             <svg class="icon" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
           </button>
+          <button class="btn btn-soft header-quick-btn hidden" id="headerSignInBtn" type="button">Sign in</button>
+          <button class="btn btn-soft header-quick-btn hidden" id="headerSignOutBtn" type="button">Sign out</button>
         </div>
       </div>
     </header>
@@ -292,36 +294,8 @@
 
       <!-- BUY & SELL -->
       <section class="page" id="page-marketplace">
-        <div class="page-heading"><div><p class="eyebrow">AUTO MARKETPLACE</p><h1 data-i18n="market.title">Buy &amp; Sell</h1><p class="muted">Cars, bikes, vehicle parts, accessories and automotive products.</p></div><button class="btn btn-primary" id="openListing" type="button">+ <span data-i18n="market.sell">Sell</span></button></div>
-        <div class="card">
-          <h3>Create listing</h3>
-          <form id="listingForm" class="form-grid" novalidate>
-            <label>Listing type<select id="listingType"><option value="car">Car</option><option value="bike">Bike</option><option value="part">Car Part</option></select></label>
-            <label>Title<input id="listingTitle" required placeholder="e.g. Honda Civic 2018 / Honda CG 125 / Brake pads"></label>
-            <label>Price (Rs.)<input id="listingPrice" type="number" min="1" step="0.01" required placeholder="Enter price"></label>
-            <label>Listing fee<input id="listingFeePreview" readonly placeholder="Calculated automatically"></label>
-            <label class="full">Description<textarea id="listingDescription" rows="3" placeholder="Condition, details, location, etc."></textarea></label>
-            <div class="full form-grid" id="listingCarFields">
-              <label>Make<input id="listingMake" placeholder="e.g. Honda"></label>
-              <label>Model<input id="listingModel" placeholder="e.g. Civic"></label>
-              <label>Manufacturing year<input id="listingYear" inputmode="numeric" maxlength="4" placeholder="e.g. 2018"></label>
-              <label>Condition<select id="listingCondition"><option value="">Select condition</option><option>New</option><option>Used / second-hand</option><option>Salvage / needs repair</option></select></label>
-              <label>Registration number / number plate<input id="listingPlate" placeholder="e.g. LEA-1234"></label>
-              <label>Registration province<select id="listingProvince"><option value="">Select province</option><option>Punjab</option><option>Sindh</option><option>Khyber Pakhtunkhwa</option><option>Balochistan</option><option>Islamabad Capital Territory</option><option>Gilgit-Baltistan</option><option>Azad Kashmir</option></select></label>
-              <label>Registration area<input id="listingArea" placeholder="e.g. Lahore"></label>
-              <label class="full">Defects or faults<textarea id="listingDefects" rows="2" placeholder="Describe any defects or faults"></textarea></label>
-            </div>
-            <div class="full form-grid hidden" id="listingPartFields">
-              <label>Condition<select id="listingPartCondition"><option value="">Select condition</option><option>New</option><option>Used / second-hand</option></select></label>
-              <label>City<input id="listingPartCity" placeholder="e.g. Lahore"></label>
-              <label class="full">Vehicle compatibility<input id="listingCompatibility" placeholder="e.g. Toyota Corolla 2018-2022"></label>
-            </div>
-            <label class="full">Images (optional)<input id="listingImages" type="file" accept="image/*" multiple></label>
-            <div class="notice full" id="listingFeeNotice">Listing fee: Rs. 500 fixed for Car/Bike, 3% of the listed price for Car Part. You will confirm payment before publishing.</div>
-            <button class="btn btn-primary full" type="submit">Continue to payment</button>
-          </form>
-          <p class="auth-message" id="listingMessage" role="status"></p>
-        </div>
+        <div class="page-heading"><div><p class="eyebrow">AUTO MARKETPLACE</p><h1 data-i18n="market.title">Buy &amp; Sell</h1><p class="muted">Cars, bikes, vehicle parts, accessories and automotive products. Browse ads like OLX, open details, and message the seller.</p></div><button class="btn btn-primary" id="openListing" type="button">+ <span data-i18n="market.sell">Sell</span></button></div>
+        <p class="auth-message" id="marketplaceStatusBanner" role="status" style="text-align:left;margin:0 0 10px;display:none"></p>
         <div class="card">
           <div class="section-head" style="margin-bottom:8px"><h3>Browse active listings</h3><button class="text-link" id="refreshPublicListingsBtn" type="button">Refresh</button></div>
           <div class="search-strip" style="margin-bottom:12px">
@@ -332,6 +306,7 @@
         </div>
         <div class="card">
           <div class="section-head" style="margin-bottom:8px"><h3>My ads</h3><button class="text-link" id="refreshMyAdsBtn" type="button">Refresh</button></div>
+          <p class="muted small" style="margin-bottom:10px">New ads appear here after payment. They become public in Browse only after Admin approves them.</p>
           <div class="tabs" style="margin-bottom:10px">
             <button class="tab active" type="button" data-myads-tab="active">Active</button>
             <button class="tab" type="button" data-myads-tab="pending">Pending</button>
@@ -341,20 +316,41 @@
         </div>
       </section>
 
+      <!-- AD DETAIL (OLX-style) -->
+      <section class="page" id="page-adDetail">
+        <div class="page-heading"><div><p class="eyebrow">LISTING DETAILS</p><h1 id="adDetailTitle">Ad details</h1><p class="muted" id="adDetailSubtitle">View photos, price, seller details and contact options.</p></div><button class="btn btn-soft" id="adDetailBackBtn" type="button">← Back to listings</button></div>
+        <div class="card" id="adDetailCard">
+          <div id="adDetailBody" class="ad-detail-body">
+            <div class="empty-state compact">Open an ad from Buy &amp; Sell to see full details.</div>
+          </div>
+        </div>
+      </section>
+
       <!-- RENT A CAR -->
       <section class="page" id="page-rentals">
-        <div class="page-heading"><div><p class="eyebrow">AUTOAIDRA RENTALS</p><h1 data-i18n="service.rent">Rent a Car</h1><p class="muted">Regular rentals for everyday use or Baraat/wedding packages for special events.</p></div></div>
+        <div class="page-heading"><div><p class="eyebrow">AUTOAIDRA RENTALS</p><h1 data-i18n="service.rent">Rent a Car</h1><p class="muted">Rental service providers khud apni gaariyan aur Baraat packages yahan add kar sakte hain. Customers unko book kar sakte hain.</p></div></div>
         <div class="tabs" role="tablist">
           <button class="tab active" data-rental-tab="regular" type="button" data-i18n="rent.regular">Regular Car Rentals</button>
           <button class="tab" data-rental-tab="baraat" type="button" data-i18n="rent.baraat">Baraat Packages</button>
         </div>
         <div class="rental-panel" id="rental-panel-regular">
-          <div class="notice"><b>Regular rentals</b><p>Choose a car, select dates, and submit a rental request. (Frontend demo — data is saved on this device.)</p></div>
+          <div class="notice"><b>Regular rentals</b><p>Koi pre-added car nahi hai. Rental provider apni car add kare, phir customer dates select karke request bheje. (Frontend demo — data isi device par save hota hai.)</p></div>
+          <div class="card">
+            <div class="section-head" style="margin-bottom:8px"><h3>Add your rental car</h3></div>
+            <form id="rentalCarForm" class="form-grid" novalidate>
+              <label>Car title<input id="rentalCarTitle" required placeholder="e.g. Toyota Corolla GLi"></label>
+              <label>Daily rate (Rs.)<input id="rentalCarRate" type="number" min="1" required placeholder="e.g. 8000"></label>
+              <label>City<input id="rentalCarCity" placeholder="e.g. Lahore"></label>
+              <label>Seats / notes<input id="rentalCarSeats" placeholder="e.g. 4 seats, automatic"></label>
+              <button class="btn btn-primary full" type="submit">Add rental car</button>
+            </form>
+            <p class="auth-message" id="rentalCarMessage" role="status"></p>
+          </div>
           <div class="card"><h3>Available cars</h3><div id="regularCarsList" class="admin-list"></div></div>
           <div class="card">
             <h3>Regular rental booking</h3>
             <form id="regularRentalForm" class="form-grid" novalidate>
-              <label class="full">Select car<select id="rentalCarSelect"><option value="">Loading vehicles…</option></select></label>
+              <label class="full">Select car<select id="rentalCarSelect"><option value="">No cars added yet</option></select></label>
               <label>Pickup date<input id="rentalPickupDate" type="date" required></label>
               <label>Return date<input id="rentalReturnDate" type="date" required></label>
               <label>Duration (days)<input id="rentalDuration" readonly placeholder="Calculated from dates"></label>
@@ -365,12 +361,23 @@
           </div>
         </div>
         <div class="rental-panel hidden" id="rental-panel-baraat">
-          <div class="notice"><b>Baraat / wedding packages</b><p>Choose a package and submit a quote request. (Frontend demo — data is saved on this device.)</p></div>
+          <div class="notice"><b>Baraat / wedding packages</b><p>Koi pre-made package nahi hai. Rental provider apna package khud banaye (price, duration, details), phir customer request bheje.</p></div>
+          <div class="card">
+            <div class="section-head" style="margin-bottom:8px"><h3>Create Baraat package</h3></div>
+            <form id="baraatPackageForm" class="form-grid" novalidate>
+              <label>Package name<input id="baraatPackageTitle" required placeholder="e.g. Premium Baraat Package"></label>
+              <label>Price (Rs.)<input id="baraatPackagePrice" type="number" min="1" required placeholder="e.g. 65000"></label>
+              <label>Duration<input id="baraatPackageDuration" placeholder="e.g. 8 hours / Full day"></label>
+              <label class="full">Details<textarea id="baraatPackageDescription" rows="3" placeholder="Decoration, chauffeur, coverage area, number of cars..."></textarea></label>
+              <button class="btn btn-primary full" type="submit">Save Baraat package</button>
+            </form>
+            <p class="auth-message" id="baraatPackageMessage" role="status"></p>
+          </div>
           <div class="card"><h3>Baraat packages</h3><div id="baraatPackagesList" class="admin-list"></div></div>
           <div class="card">
             <h3>Baraat package request</h3>
             <form id="baraatRentalForm" class="form-grid" novalidate>
-              <label class="full">Select package<select id="baraatPackageSelect"><option value="">Loading packages…</option></select></label>
+              <label class="full">Select package<select id="baraatPackageSelect"><option value="">No packages added yet</option></select></label>
               <label>Event date<input id="baraatEventDate" type="date" required></label>
               <label class="full">Event location / route<input id="baraatLocation" placeholder="City and venue"></label>
               <button class="btn btn-primary full" type="submit">Request package quote</button>
@@ -386,13 +393,23 @@
 
       <!-- MESSAGES -->
       <section class="page" id="page-messages">
-        <div class="page-heading"><div><p class="eyebrow">COMMUNICATION</p><h1 data-i18n="nav.messages">Messages</h1><p class="muted">Text and voice messages between customers, providers and marketplace sellers.</p></div></div>
-        <div class="notice"><b>Messages — saved on this device</b><p>Type a text message or record a voice note. Because there is no backend server, messages are stored in this browser's localStorage and are not sent to other devices.</p></div>
-        <div class="card"><div id="messageList" class="admin-list"><div class="empty-state compact">No messages yet.</div></div></div>
+        <div class="page-heading"><div><p class="eyebrow">COMMUNICATION</p><h1 data-i18n="nav.messages">Messages</h1><p class="muted">Buyer aur seller ke darmiyan text aur voice messages (isi device par saved).</p></div></div>
+        <div class="notice"><b>Real messaging (local demo)</b><p>Yahan aap listing seller ko message bhej sakte hain, aur seller isi device par apne account se login karke reply de sakta hai. Voice note record karke playable audio message bhi bhej sakte hain. (No backend/server — messages isi browser ke localStorage mein save hotay hain, is liye doosri device par sync nahi hotay.)</p></div>
+        <div class="card">
+          <div class="section-head" style="margin-bottom:8px"><h3>Conversations</h3><button class="text-link" id="refreshMessagesBtn" type="button">Refresh</button></div>
+          <div id="messageThreadList" class="admin-list"><div class="empty-state compact">No conversations yet. Open a listing and tap “Message Seller”.</div></div>
+        </div>
         <div class="card composer">
-          <form id="messageForm" class="inline-form" novalidate><label>Write a message<input id="messageInput" placeholder="Write a message..."></label><button class="btn btn-primary" type="submit" data-i18n="common.send">Send</button></form>
-          <button class="btn btn-soft" id="voiceMessageButton" type="button"><svg class="icon" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg> Record voice message</button>
-          <p class="muted small">Tip: Tap Record voice message, speak, then tap Stop to save a playable voice note.</p>
+          <div id="messageThreadHeader" class="notice" style="margin-top:0"><b>No conversation selected</b><p>Buy &amp; Sell listing khol kar “Message Seller” dabayein, ya kisi conversation ko select karein.</p></div>
+          <div id="messageList" class="message-thread"><div class="empty-state compact">No messages yet.</div></div>
+          <form id="messageForm" class="form-grid" novalidate style="margin-top:10px">
+            <label class="full">Write a message<textarea id="messageInput" rows="3" placeholder="Type your message..."></textarea></label>
+            <div class="button-row full" style="margin-top:0">
+              <button class="btn btn-primary" type="submit" data-i18n="common.send">Send message</button>
+              <button class="btn btn-soft" id="voiceMessageButton" type="button">Record voice message</button>
+            </div>
+          </form>
+          <p class="muted small">Tip: Record dabayein, bolain, phir Stop dabayein — voice note playable message ki tarah save ho jayega.</p>
         </div>
       </section>
 
@@ -412,18 +429,57 @@
 
       <!-- WALLET -->
       <section class="page" id="page-wallet">
-        <div class="page-heading"><div><p class="eyebrow">PAYMENTS</p><h1>AutoAidra Wallet</h1><p class="muted">Current balance, add money, payment history, deductions and refunds.</p></div></div>
+        <div class="page-heading"><div><p class="eyebrow">PAYMENTS</p><h1>AutoAidra Wallet</h1><p class="muted">Current balance, add money, payment history, deductions and refunds. (Frontend demo — no real bank/payment gateway.)</p></div></div>
         <div class="wallet-card"><p>Available balance</p><h2 id="walletBalance">Rs. —</h2><button class="btn btn-primary" id="openAddMoneyBtn" type="button" style="margin-top:12px">Add Money</button></div>
         <div class="card">
+          <h3>How payment works (clear)</h3>
+          <div class="notice" style="margin-top:0">
+            <p><b>1. Add money:</b> aap amount + payment method select karte hain. Demo mode mein ye amount aapke local wallet balance mein add ho jata hai (real bank se paisa cut nahi hota).</p>
+            <p><b>2. Listing fee (Rs. 500):</b> Car, Bike ya Part ad post karte waqt flat Rs. 500 fee lagti hai. Agar wallet balance enough ho to “Confirm &amp; Pay Rs. 500” par Rs. 500 wallet se deduct hoti hai aur ad Pending Review mein chali jati hai.</p>
+            <p><b>3. Mechanic booking fee (2%):</b> booking request bhejne par fee sirf calculate hoti hai. Mechanic accept kare, phir aap confirm karein to 2% fee wallet se deduct hoti hai.</p>
+            <p><b>4. Refund/adjustment:</b> admin adjustment/refund records transaction history mein dikhte hain. Sab records isi device ke localStorage mein hain.</p>
+          </div>
+        </div>
+        <div class="card">
           <h3>Add money</h3>
-          <form id="walletTopupForm" class="inline-form" novalidate>
-            <label>Amount<input id="topupAmount" type="number" min="1" placeholder="e.g. 2000"></label>
-            <button class="btn btn-primary" type="submit">Add Money</button>
+          <form id="walletTopupForm" class="form-grid" novalidate>
+            <label>Amount (Rs.)<input id="topupAmount" type="number" min="1" required placeholder="e.g. 2000"></label>
+            <label>Payment method
+              <select id="topupMethod">
+                <option value="bank">Bank Transfer</option>
+                <option value="easypaisa">EasyPaisa</option>
+                <option value="jazzcash">JazzCash</option>
+                <option value="card">Card</option>
+              </select>
+            </label>
+
+            <div id="topupBankFields" class="form-grid full topup-method-fields">
+              <div class="notice full" style="margin:0"><b>AutoAidra receiving bank details (demo)</b><p id="topupReceivingBank">Bank: HBL (example) · Account title: AutoAidra · Account/IBAN: PK00HABB0000000000000000</p><p class="small muted">Neeche apni transfer details likhein (record ke liye). Real transfer verify karne ke liye backend/payment gateway chahiye hota hai.</p></div>
+              <label>Bank name<input id="topupBankName" placeholder="e.g. HBL / Meezan"></label>
+              <label>Account holder name<input id="topupBankAccountName" placeholder="Your name"></label>
+              <label class="full">Account number / IBAN<input id="topupBankAccountNumber" placeholder="Your account / IBAN"></label>
+              <label class="full">Transfer reference (optional)<input id="topupBankReference" placeholder="Transaction reference"></label>
+            </div>
+
+            <div id="topupWalletFields" class="form-grid full topup-method-fields hidden">
+              <div class="notice full" id="topupWalletReceiving" style="margin:0"></div>
+              <label>Mobile / account number<input id="topupMobileNumber" inputmode="numeric" placeholder="03XXXXXXXXX"></label>
+              <label>Account name (optional)<input id="topupMobileAccountName" placeholder="Name on wallet account"></label>
+            </div>
+
+            <div id="topupCardFields" class="form-grid full topup-method-fields hidden">
+              <label class="full">Card holder name<input id="topupCardName" placeholder="Name on card"></label>
+              <label class="full">Card number<input id="topupCardNumber" inputmode="numeric" autocomplete="cc-number" placeholder="1234 5678 9012 3456" maxlength="19"></label>
+              <label>Expiry (MM/YY)<input id="topupCardExpiry" autocomplete="cc-exp" placeholder="MM/YY" maxlength="5"></label>
+              <label>CVV<input id="topupCardCvv" type="password" inputmode="numeric" autocomplete="cc-csc" placeholder="123" maxlength="4"></label>
+              <p class="muted small full">Card details demo validation ke liye hain. CVV store nahi hota. Real card payment ke liye PCI-compliant payment gateway chahiye.</p>
+            </div>
+
+            <button class="btn btn-primary full" type="submit">Confirm &amp; Add Money</button>
           </form>
-          <p class="muted" id="walletNotice" style="margin-top:8px">Frontend demo: enter an amount and confirm to add demo money to your wallet (no real payment).</p>
           <p class="auth-message" id="walletPaymentMessage" role="status"></p>
         </div>
-        <div class="card"><h3>Payment history</h3><p class="muted" style="margin-bottom:8px">Top-ups, deductions and refunds.</p><div class="transaction-list" id="walletTransactions"></div></div>
+        <div class="card"><h3>Payment history</h3><p class="muted" style="margin-bottom:8px">Top-ups, deductions and refunds (with method/reference where available).</p><div class="transaction-list" id="walletTransactions"></div></div>
       </section>
 
       <!-- PROFILE -->
@@ -534,7 +590,8 @@
 
       <!-- SELLER -->
       <section class="page" id="page-seller">
-        <div class="page-heading"><div><p class="eyebrow">SELLER DASHBOARD</p><h1 data-i18n="page.seller">Seller dashboard</h1><p class="muted">Manage active, pending and expired ads. Rerun expired ads after paying the 3% rerun fee.</p></div><button class="btn btn-primary" id="sellerNewListingBtn" type="button">New listing</button></div>
+        <div class="page-heading"><div><p class="eyebrow">SELLER DASHBOARD</p><h1 data-i18n="page.seller">Seller dashboard</h1><p class="muted">Manage active, pending and expired ads. Rerun expired ads with a flat Rs. 500 rerun fee.</p></div><button class="btn btn-primary" id="sellerNewListingBtn" type="button">New listing</button></div>
+        <p class="notice hidden" id="sellerStatusBanner" role="status" style="display:none"></p>
         <div class="admin-kpi-grid" id="sellerKpis">
           <div class="admin-kpi"><small>Active ads</small><b id="sellerActiveCount">0</b></div>
           <div class="admin-kpi"><small>Pending ads</small><b id="sellerPendingCount">0</b></div>
@@ -558,6 +615,21 @@
         </div>
 
         <div class="admin-layout">
+          <div class="admin-mobile-nav">
+            <label for="adminMobileTabSelect"><b>Admin section</b></label>
+            <select id="adminMobileTabSelect">
+              <option value="overview">Overview</option>
+              <option value="revenue">Finance · Revenue</option>
+              <option value="transfers">Finance · Bank Transfers</option>
+              <option value="wallet">Operations · Wallet Management</option>
+              <option value="marketplace">Operations · Marketplace</option>
+              <option value="bookings">Operations · Mechanic Bookings</option>
+              <option value="providers">Operations · Mechanics &amp; Providers</option>
+              <option value="staff">Administration · Staff Management</option>
+              <option value="settings">Administration · Settings</option>
+            </select>
+          </div>
+
           <aside class="admin-sidebar" aria-label="Admin dashboard sections">
             <button class="admin-tab active" data-admin-tab="overview" type="button"><svg class="icon icon-white" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Overview</span></button>
             <button class="admin-group-label admin-group-btn" data-admin-tab="revenue" type="button" title="Open Finance / Revenue">Finance</button>
@@ -567,6 +639,7 @@
             <button class="admin-tab" data-admin-tab="wallet" type="button"><svg class="icon icon-white" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg><span>Wallet Management</span></button>
             <button class="admin-tab" data-admin-tab="marketplace" type="button"><svg class="icon icon-white" viewBox="0 0 24 24"><path d="M3 9l1-4h16l1 4M3 9v10h18V9M9 19v-6h6v6"/></svg><span>Marketplace</span></button>
             <button class="admin-tab" data-admin-tab="bookings" type="button"><svg class="icon icon-white" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M9 11l2 2 4-4"/></svg><span>Mechanic Bookings</span></button>
+            <button class="admin-tab" data-admin-tab="providers" type="button"><svg class="icon icon-white" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.4 2.4-2-2 2.4-2.4z"/></svg><span>Mechanics &amp; Providers</span></button>
             <button class="admin-group-label admin-group-btn" data-admin-tab="staff" type="button" title="Open Administration / Staff Management">Administration</button>
             <button class="admin-tab" data-admin-tab="staff" type="button"><svg class="icon icon-white" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-5 6-5s6 1.7 6 5"/><path d="M17 11a3 3 0 1 0-1-5.8"/><path d="M18 15c2 .7 3 2.2 3 5"/></svg><span>Staff Management</span></button>
             <button class="admin-tab" data-admin-tab="settings" type="button"><svg class="icon icon-white" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></svg><span>Settings</span></button>
@@ -581,6 +654,7 @@
                 <button class="btn btn-soft" data-admin-tab="transfers" type="button">Finance → Bank Transfers</button>
                 <button class="btn btn-soft" data-admin-tab="wallet" type="button">Wallet Management</button>
                 <button class="btn btn-soft" data-admin-tab="marketplace" type="button">Review Ads</button>
+                <button class="btn btn-soft" data-admin-tab="providers" type="button">Approve Mechanics</button>
               </div></div>
             </div>
 
@@ -631,7 +705,7 @@
 
             <div class="admin-panel" id="adminView-marketplace">
               <p class="eyebrow">MARKETPLACE</p><h2 class="admin-panel-title">Car, bike &amp; part ads</h2>
-              <p class="muted admin-fee-note">Listing fees: <b>Rs. 500 fixed for Car / Bike</b>, <b>3% of listed price for Car Part</b> · Rerun fee: <b>3% of listed price</b> · Only real seller listings appear (no pre-added sample ads).</p>
+              <p class="muted admin-fee-note">Listing fee: <b>Rs. 500 fixed for Car, Bike and Car Part</b> · Rerun fee: <b>Rs. 500 fixed</b> · Only real seller listings appear after Admin approval (no pre-added sample ads).</p>
               <div class="admin-chip-row" id="adminAdFilters">
                 <button class="admin-chip active" data-ad-filter="all" type="button">All ads</button>
                 <button class="admin-chip" data-ad-filter="car" type="button">Car ads</button>
@@ -645,6 +719,18 @@
               <p class="eyebrow">MECHANIC BOOKINGS</p><h2 class="admin-panel-title">Requests, fees &amp; refunds</h2>
               <p class="muted admin-fee-note">AutoAidra booking fee: <b>2%</b> of the booking amount.</p>
               <div id="adminBookingList" class="admin-list"></div>
+            </div>
+
+            <div class="admin-panel" id="adminView-providers">
+              <p class="eyebrow">MECHANICS &amp; PROVIDERS</p><h2 class="admin-panel-title">Approve workshops &amp; mechanics</h2>
+              <p class="muted admin-fee-note">Koi pre-added mechanic nahi hai. Provider apna form + logo submit karta hai; aap yahan approve karte hi woh Nearby Providers aur Booking dropdown mein aa jata hai.</p>
+              <div class="admin-chip-row" id="adminProviderFilters" style="margin-bottom:12px">
+                <button class="admin-chip active" data-provider-filter="all" type="button">All</button>
+                <button class="admin-chip" data-provider-filter="pending" type="button">Pending</button>
+                <button class="admin-chip" data-provider-filter="approved" type="button">Approved</button>
+                <button class="admin-chip" data-provider-filter="rejected" type="button">Rejected</button>
+              </div>
+              <div id="adminProvidersList" class="admin-list"></div>
             </div>
 
             <div class="admin-panel" id="adminView-staff">
@@ -677,9 +763,8 @@
                 <div id="adminProviderStatus" class="admin-list"></div>
                 <form id="adminSettingsForm" class="form-grid" novalidate>
                   <label class="full">Fee configuration</label>
-                  <label>Car / Bike ad fee (Rs. fixed)<input id="adminCarAdFeeFixed" type="number" min="0" step="0.01" placeholder="500"></label>
-                  <label>Car part ad fee (%)<input id="adminPartAdFeePercent" type="number" min="0" step="0.01" placeholder="3"></label>
-                  <label>Ad rerun fee (%)<input id="adminRerunFeePercent" type="number" min="0" step="0.01" placeholder="3"></label>
+                  <label>Ad fee — Car / Bike / Part (Rs. fixed)<input id="adminCarAdFeeFixed" type="number" min="0" step="0.01" placeholder="500"></label>
+                  <label>Ad rerun fee (Rs. fixed)<input id="adminRerunFeeFixed" type="number" min="0" step="0.01" placeholder="500"></label>
                   <label>Mechanic booking fee (%)<input id="adminBookingFeePercent" type="number" min="0" step="0.01" placeholder="2"></label>
                   <label class="full">Linked business bank account<input id="adminBankAccount" placeholder="Bank name · Account title · Account number"></label>
                   <label>Settlement mode<select id="adminSettlementMode"><option value="manual">Manual settlement requests</option><option value="automatic">Automatic settlements</option></select></label>
@@ -694,6 +779,42 @@
       </section>
 
     
+  <!-- LISTING CREATE MODAL (opens only when Sell is pressed) -->
+  <div class="modal hidden" id="listingModal" aria-hidden="true"><div class="modal-box">
+    <button class="modal-close" data-close type="button" aria-label="Close"><svg class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <p class="eyebrow">SELL ON AUTOAIDRA</p>
+    <h2>Create your listing</h2>
+    <p class="muted" style="margin-bottom:10px">Flat Rs. 500 ad fee for Car, Bike and Car Part. Payment confirmation ke baad Rs. 500 wallet se deduct hogi aur ad Admin review ke liye Pending ho jayegi.</p>
+    <form id="listingForm" class="form-grid" novalidate>
+      <label>Listing type<select id="listingType"><option value="car">Car</option><option value="bike">Bike</option><option value="part">Car Part</option></select></label>
+      <label>Title<input id="listingTitle" required placeholder="e.g. Honda Civic 2018 / Honda CG 125 / Brake pads"></label>
+      <label>Price (Rs.)<input id="listingPrice" type="number" min="1" step="0.01" required placeholder="Enter price"></label>
+      <label>Listing fee<input id="listingFeePreview" readonly placeholder="Rs. 500 fixed"></label>
+      <label class="full">Description<textarea id="listingDescription" rows="3" placeholder="Condition, details, location, etc."></textarea></label>
+      <div class="full form-grid" id="listingCarFields">
+        <label>Make<input id="listingMake" placeholder="e.g. Honda"></label>
+        <label>Model<input id="listingModel" placeholder="e.g. Civic"></label>
+        <label>Manufacturing year<input id="listingYear" inputmode="numeric" maxlength="4" placeholder="e.g. 2018"></label>
+        <label>Condition<select id="listingCondition"><option value="">Select condition</option><option>New</option><option>Used / second-hand</option><option>Salvage / needs repair</option></select></label>
+        <label>Registration number / number plate<input id="listingPlate" placeholder="e.g. LEA-1234"></label>
+        <label>Registration province<select id="listingProvince"><option value="">Select province</option><option>Punjab</option><option>Sindh</option><option>Khyber Pakhtunkhwa</option><option>Balochistan</option><option>Islamabad Capital Territory</option><option>Gilgit-Baltistan</option><option>Azad Kashmir</option></select></label>
+        <label>Registration area<input id="listingArea" placeholder="e.g. Lahore"></label>
+        <label class="full">Defects or faults<textarea id="listingDefects" rows="2" placeholder="Describe any defects or faults"></textarea></label>
+      </div>
+      <div class="full form-grid hidden" id="listingPartFields">
+        <label>Condition<select id="listingPartCondition"><option value="">Select condition</option><option>New</option><option>Used / second-hand</option></select></label>
+        <label>City<input id="listingPartCity" placeholder="e.g. Lahore"></label>
+        <label class="full">Vehicle compatibility<input id="listingCompatibility" placeholder="e.g. Toyota Corolla 2018-2022"></label>
+      </div>
+      <label class="full">Images (optional — compressed automatically)<input id="listingImages" type="file" accept="image/*" multiple></label>
+      <div class="notice full" id="listingFeeNotice">Ad posting fee: Rs. 500 flat for Car, Bike and Part.</div>
+      <div class="notice full price-summary-box" id="listingPaymentSummary" style="margin:0"></div>
+      <button class="btn btn-primary full" type="submit">Continue to payment</button>
+      <button class="btn btn-soft full" data-close type="button">Back</button>
+    </form>
+    <p class="auth-message" id="listingMessage" role="status"></p>
+  </div></div>
+
   <!-- PAYMENT CONFIRMATION MODAL -->
   <div class="modal hidden" id="paymentConfirmModal" aria-hidden="true"><div class="modal-box">
     <button class="modal-close" data-close type="button" aria-label="Close"><svg class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
@@ -741,12 +862,10 @@
     <!-- BOTTOM NAVIGATION -->
     <nav class="bottom-nav" aria-label="Primary app navigation">
       <button class="bottom-nav-item active" data-page="home" type="button"><svg class="icon" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5"/></svg><span data-i18n="nav.home">Home</span></button>
-      <button class="bottom-nav-item" data-page="services" type="button"><svg class="icon icon-white" viewBox="0 0 24 24"><path d="M14.7 6.3a5 5 0 0 0-6.4 6.4L3 18l3 3 5.3-5.3a5 5 0 0 0 6.4-6.4l-3 3-3-3 3-3Z"/></svg><span data-i18n="nav.services">Services</span></button>
-      <button class="bottom-nav-item" data-page="marketplace" type="button"><svg class="icon icon-white" viewBox="0 0 24 24"><path d="M6 8V6a6 6 0 1 1 12 0v2"/><path d="M3 8h18l-1 13H4L3 8Z"/></svg><span data-i18n="nav.buySell">Buy &amp; Sell</span></button>
-      <button class="bottom-nav-item" data-page="mybookings" type="button"><svg class="icon" viewBox="0 0 24 24"><path d="M9 11l2 2 4-4"/><rect x="3" y="5" width="18" height="16" rx="2"/></svg><span data-i18n="nav.bookings">Bookings</span></button>
+      <button class="bottom-nav-item" data-page="services" type="button"><svg class="icon" viewBox="0 0 24 24"><path d="M14.7 6.3a5 5 0 0 0-6.4 6.4L3 18l3 3 5.3-5.3a5 5 0 0 0 6.4-6.4l-3 3-3-3 3-3Z"/></svg><span data-i18n="nav.services">Services</span></button>
+      <button class="bottom-nav-item" data-page="marketplace" type="button"><svg class="icon" viewBox="0 0 24 24"><path d="M6 8V6a6 6 0 1 1 12 0v2"/><path d="M3 8h18l-1 13H4L3 8Z"/></svg><span data-i18n="nav.buySell">Buy &amp; Sell</span></button>
       <button class="bottom-nav-item" data-page="messages" type="button"><svg class="icon" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H7l-4 3v-7a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8Z"/></svg><span data-i18n="nav.messages">Messages</span></button>
       <button class="bottom-nav-item" data-page="profile" type="button"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg><span data-i18n="nav.profile">Profile</span></button>
-      <button class="bottom-nav-item" data-page="wallet" type="button"><svg class="icon icon-white" viewBox="0 0 24 24"><path d="M3 7h15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/><path d="M16 13h3"/></svg><span data-i18n="nav.wallet">Wallet</span></button>
     </nav>
   </div>
 
@@ -756,7 +875,7 @@
   <div class="modal hidden" id="serviceModal" aria-hidden="true"><div class="modal-box"><button class="modal-close" data-close type="button" aria-label="Close"><svg class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><p class="eyebrow">SERVICE DETAILS</p><h2 id="serviceModalTitle">Service</h2><p class="muted" id="serviceModalDescription"></p><p class="notice">Confirm your mechanic and estimated repair amount on the booking screen.</p><div class="button-row"><button class="btn btn-primary" id="serviceModalBook" type="button">Book this service</button><button class="btn btn-soft" data-close type="button">Close</button></div></div></div>
 
   <div class="toast" id="toast" role="status"></div>
-  <script src="local-api.js?v=8"></script>
-  <script src="script.js?v=8"></script>
+  <script src="local-api.js?v=10"></script>
+  <script src="script.js?v=10"></script>
 </body>
 </html>

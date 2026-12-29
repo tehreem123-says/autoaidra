@@ -37,11 +37,11 @@ Tareeqa B (Unki apni Gmail se):
   - Revenue / Finance = Rs. 0.00 (0 fee records)
   - Bank transfers = 0 records
 - Buy & Sell ke pre-added sample cars/items (Toyota Corolla, Honda Civic, Honda CG 125, Brake pads) mukammal REMOVE kar diye gaye hain — na naye browser mein aate hain na purane localStorage mein rehte hain. Sirf real seller ke listings nazar aati hain.
-- Rent a Car mein bhi pre-added cars (Corolla, Civic, Alto, Hiace) hata diye gaye hain — jab tak koi real car add na ho list khali rahegi.
+- Rent a Car mein pre-added cars aur Baraat packages (bp1-bp3) mukammal hata diye gaye hain — Rental service provider khud apni cars aur Baraat packages "Rent a Car" page par forms se banayega aur zaroorat par Remove karega.
 - Operations aur Administration sidebar labels bhi clickable buttons hain (Operations -> Wallet Management, Administration -> Staff Management).
 - Language buttons (اردو / English) ab dono consistent hain, saath Urdu mein RTL layout aur right-align bhi mukammal hai.
 - Voice message ab fake text nahi karta — real microphone recording kar ke playable audio note save karta hai (HTTPS par mic permission ke saath).
-- Sirf asli paid listing fee (Car/Bike Rs. 500, Part 3%) aur asli accepted mechanic booking fee (2%, confirmation modal ke baad) Revenue mein count hoti hai.
+- Sirf asli paid listing fee (Car/Bike/Part sab Rs. 500 flat) aur asli accepted mechanic booking fee (2%, confirmation modal ke baad) Revenue mein count hoti hai.
 
 4) REFRESH, FINANCE, BACK AUR MODAL FIXES
 ----------------------------------------
@@ -65,8 +65,30 @@ Tareeqa B (Unki apni Gmail se):
 6) BUY & SELL — BIKES BHI SHAMIL
 --------------------------------
 - Listing type dropdown aur Browse filter dono mein **Bikes** hai.
-- Fee: Car Rs. 500 fixed, Bike Rs. 500 fixed, Part 3%, Rerun 3%.
-- Fee AutoAidra demo wallet se confirm modal ke baad kati hai (pehle Wallet -> Add money se demo top-up kar sakte hain).
+- Fee: Car Rs. 500 fixed, Bike Rs. 500 fixed, Part bhi Rs. 500 fixed, Rerun bhi Rs. 500 fixed — kahin bhi 3% fee NAHI hai.
+- Listing form sirf Sell button dabane par modal mein khulta hai (X / Back / Escape / bahar click se band hota hai).
+- Ad OLX ki tarah detail page par khulti hai (photos, price, seller info, Message Seller, Email, Back). Admin approval ke baad ad Browse listings mein live hoti hai aur status saaf likha hota hai.
+- Message Seller se buyer-seller chat thread banta hai (same phone/browser par seller apne account se login hokar reply kar sakta hai). Voice note asli mic recording save kar ke <audio> player mein bajta hai.
+
+PAYMENT DEDUCTION KAISE HOTI HAI? (Local demo wallet — asli bank charge nahi)
+------------------------------------------------------------------------
+1) Add Money (Wallet page): 4 options hain — Bank, EasyPaisa, JazzCash, Card.
+   - Bank select karne par receiving bank details + sender form dikhta hai.
+   - EasyPaisa / JazzCash par mobile/account number aur sender name fields dikhte hain.
+   - Card par card number validate hota hai aur save masked hota hai (**** 1234); CVV kabhi save nahi hota.
+   - Ye sab LOCAL DEMO paise add karte hain — aapke asli bank/card se paisay nahi katte.
+2) Ad fee deduction: Sell -> form bhar kar Continue to payment -> confirmation modal mein exact hisaab aata hai:
+   Wallet balance (pehle) − Rs. 500 fee = Balance after deduction.
+   "Confirm & Pay Rs. 500" dabate hi Rs. 500 wallet se kat-ti hai aur ad My ads -> Pending mein chali jati hai.
+   Balance kam ho to Add Money page khul jata hai. Admin approve kare to ad Browse listings mein live hoti hai.
+3) Mechanic booking fee (2%): Sirf mechanic accept karne ke BAAD aur customer ke confirmation modal ke BAAD kati hai.
+4) Light vs Dark theme: Light mein light background + white cards + dark text; Dark mein dark navy background + light text. Mobile Admin mein Admin section dropdown se Mechanics & Providers aur Staff Management samet har tab aasani se khulta hai.
+5) MECHANIC APPROVAL, LOGO & PROVIDER FORM (?v=10)
+------------------------------------------------------------------------
+- Admin Dashboard mein naya **Mechanics & Providers** tab hai (mobile dropdown aur sidebar dono mein), filters: All / Pending / Approved / Rejected. Shop logo, owner Gmail, tagline, area, hours aur charges dikhte hain.
+- Approve karte hi mechanic Nearby Providers / Services aur Book a mechanic dropdown mein aa jata hai. "Book this mechanic" button mechanic ko reliably pre-select karta hai.
+- Provider form ke tamam fields (Tagline, Area, Working hours, Availability, description, charges, compressed logo preview) save hote hain. Dobara submit karne par naya duplicate mechanic nahi banta — purani application update hoti hai aur purana data form mein pre-fill hota hai.
+- Insufficient balance par confirmation modal ka button "Add Money" banta hai aur ek hi click mein seedha Wallet Add Money par le jata hai (koi doosra modal nahi, koi deduction nahi). Booking fee modal mein repair estimate, fee aur wallet before/after bhi saaf likha aata hai.
 
 LOGIN DETAILS (Sirf form se login karna chaho to — warna one-click button use karein)
 --------------------------------------------------------------------------------
@@ -79,4 +101,4 @@ Important note (Data sync)
 --------------------------
 Yeh 100% frontend demo hai — har phone/browser ka data usi ke localStorage mein rehta hai.
 Is liye ek phone par add kiya gaya mechanic/staff/booking doosre phone par khud-ba-khud nahi aata.
-Purana tab open ho to ek dafa refresh (pull-to-refresh ya reload) zaroor karein.
+Purana tab open ho to hard refresh zaroor karein (PC par Ctrl+Shift+R, mobile par tab band kar ke link dobara kholein). Build assets ab ?v=10 use karte hain.
