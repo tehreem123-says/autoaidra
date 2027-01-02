@@ -1,20 +1,21 @@
-/* AutoAidra — mobile-first app shell with real Light + Dark themes */
+/* AutoAidra — mobile-first app shell with real Light + Dark themes
+   Logo palette: navy #07215A / #041A44 + white. */
 :root{
-  /* Light theme (default) */
+  /* Day (Light) mode — clean white, logo-navy accents */
   --blue:#0A3D91;
   --blue-dark:#072F6F;
   --blue-deep:#06275C;
   --blue-050:#EEF5FF;
   --blue-100:#DCEBFF;
-  --blue-200:#9FC2F2;
+  --blue-200:#B9D4F5;
   --navy:#07215A;
   --navy-deep:#041A44;
   --navy-accent:#FFFFFF;
   --ink:#10233F;
-  --muted:#50627D;
-  --line:#D5E2F2;
+  --muted:#52657F;
+  --line:#D7E3F3;
   --surface:#FFFFFF;
-  --bg:#F3F7FC;
+  --bg:#F4F8FD;
   --success:#157A4A;
   --danger:#C0392B;
   --gold:#0A3D91;
@@ -23,12 +24,13 @@
   --radius:16px;
 }
 [data-theme="dark"]{
-  --blue:#2F68AD;
+  /* Night (Dark) mode — current navy blue theme (default) */
+  --blue:#3A78C2;
   --blue-dark:#123A7A;
   --blue-deep:#020C26;
   --blue-050:#0A285F;
   --blue-100:#123876;
-  --blue-200:#245BA0;
+  --blue-200:#2A5FA3;
   --navy:#041A44;
   --navy-deep:#020C26;
   --navy-accent:#FFFFFF;
@@ -284,6 +286,24 @@ td{color:var(--muted)}
 .app-footer a{color:var(--ink);font-weight:700}
 .toast{position:fixed;inset-inline-end:16px;bottom:calc(112px + env(safe-area-inset-bottom));z-index:150;background:var(--navy);color:var(--ink);padding:11px 14px;border-radius:11px;font-size:11px;box-shadow:var(--shadow);opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none;max-width:calc(100vw - 32px)}
 .toast.show{opacity:1;transform:none}
+
+/* Night-mode form/modal readability */
+[data-theme="dark"] input,[data-theme="dark"] select,[data-theme="dark"] textarea{background:#041A44;color:#F3F8FF;border-color:#2A5FA3}
+[data-theme="dark"] .modal-box{background:#071E50;border:1px solid #2A5FA3}
+[data-theme="dark"] .price-summary{background:#0A285F;border-color:#2A5FA3}
+[data-theme="dark"] .price-summary b,[data-theme="dark"] .price-summary span,[data-theme="dark"] .price-summary small{color:#F3F8FF}
+[data-theme="dark"] .listing-choice{background:#0A285F;color:#F3F8FF}
+[data-theme="dark"] .listing-choice b{color:#F3F8FF}
+[data-theme="dark"] .listing-choice small{color:#C9D8EC}
+[data-theme="dark"] .admin-mobile-nav select{background:#041A44;color:#F3F8FF}
+[data-theme="dark"] .notice{background:#0A285F;border-color:#2A5FA3;color:#D7E6FA}
+[data-theme="dark"] .notice b{color:#F3F8FF}
+[data-theme="dark"] .card{background:#071E50}
+[data-theme="dark"] .booking-item,[data-theme="dark"] .order-item,[data-theme="dark"] .admin-row{background:#0A285F;border-color:#2A5FA3;color:#F3F8FF}
+[data-theme="dark"] .transaction-row{border-color:#2A5FA3}
+[data-theme="dark"] .topup-method-fields{background:#0A285F;border-color:#2A5FA3}
+.admin-theme-toggle{flex:none}
+
 
 /* Bottom navigation */
 .bottom-nav{

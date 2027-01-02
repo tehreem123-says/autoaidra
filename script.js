@@ -1,5 +1,67 @@
 // AutoAidra frontend (static website, no backend required).
-// Data is stored locally in this browser (localStorage) via local-api.js.
+// Frontend-only static design: no backend, no login. Data stays in this browser.
+
+/* ===== Frontend-only local demo data (no backend, no signup/login) ===== */
+(function () {
+  const KEY = "autoaidra:frontend:db";
+  const DEMO = {
+    user: { id: "demo", name: "AutoAidra", email: "demo@autoaidra.local", accountType: "customer", isAdmin: true }
+  };
+  const defaults = () => ({
+    user: { ...DEMO.user },
+    vehicles: [], bookings: [], mechanics: [], ads: [], messages: [], threads: [],
+    providerApplications: [], walletTx: [], adjustments: [], transfers: [],
+    rentals: { vehicles: [], packages: [], bookings: [] },
+    staffRoles: [], staffActivity: [], settings: {}
+  });
+  let db;
+  try { db = Object.assign(defaults(), JSON.parse(localStorage.getItem(KEY) || "{}")); }
+  catch { db = defaults(); }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} };
+  const ok = (extra = {}) => ({ success: true, ...extra });
+  const list = (x) => Array.isArray(x) ? x : [];
+
+  window.AutoAidraLocalApi = {
+    request(path, { method = "GET", body = {} } = {}) {
+      const p = (path.split("?")[0].match(/\/api\/(.*)/) || [])[1] || "";
+      if (method === "GET") {
+        if (p === "auth/get-session" || p === "me") return ok({ user: db.user, isAdmin: true, ...db.user });
+        if (p === "wallet") return ok({ balance: 0, transactions: [], fees: { carAdFeeFixed: 500, adRerunFeeFixed: 500, bookingFeePercent: 2 } });
+        if (p === "vehicles") return ok(list(db.vehicles));
+        if (p === "bookings") return ok(list(db.bookings));
+        if (p === "mechanics") return ok(list(db.mechanics));
+        if (p === "marketplace/listings" || p === "marketplace/my-ads" || p === "marketplace/ads") return ok(list(db.ads));
+        if (p === "messages/threads") return ok(list(db.threads));
+        if (p === "messages") return ok(list(db.messages));
+        if (p === "provider-applications") return ok(list(db.providerApplications));
+        if (p === "rentals/vehicles") return ok(list(db.rentals.vehicles));
+        if (p === "rentals/packages") return ok(list(db.rentals.packages));
+        if (p === "rentals/bookings") return ok(list(db.rentals.bookings));
+        if (p === "admin/overview") return ok({ totalUsers: 1, mechanics: list(db.mechanics).length, sellers: 0, activeAds: 0, pendingAds: 0, activeBookings: 0, pendingBookings: 0, totalRevenue: 0, pendingPayments: 0 });
+        if (p === "admin/settings") return ok({ fees: { carAdFeeLabel: "Rs. 500 fixed", rerunFeeLabel: "Rs. 500 fixed", bookingFeePercent: 2, carAdFeeFixed: 500, adRerunFeeFixed: 500 }, durations: {}, providerStatus: "Frontend demo", bankAccount: "" });
+        if (p === "admin/revenue") return ok({ rangeTotal: 0, total: 0, byDay: [], items: [], fees: [] });
+        if (p === "admin/transfers") return ok({ available: 0, history: [], account: "Not configured", mode: "manual" });
+        if (p === "admin/wallet") return ok({ users: [{ ...db.user, balance: 0 }], transactions: [] });
+        if (p === "admin/wallet/adjustments") return ok(list(db.adjustments));
+        if (p === "admin/marketplace/ads") return ok(list(db.ads));
+        if (p === "admin/bookings") return ok(list(db.bookings));
+        if (p === "admin/providers") return ok(list(db.providerApplications));
+        if (p === "admin/staff") return ok(list(db.staffRoles));
+        return ok(list(db[p.replace(/\//g, "_")] || []));
+      }
+      // Write actions: persist locally in this browser only
+      const key = p.replace(/\//g, "_");
+      if (p.startsWith("auth/")) return ok({ user: db.user, isAdmin: true });
+      if (p === "wallet/deposits") return ok({ success: true, balance: 0, transactionId: "demo", message: "Payment recorded on this device (demo)." });
+      if (p.startsWith("messages")) { db.messages.push({ ...body, createdAt: Date.now() }); save(); return ok({ success: true, message: "Message saved on this device." }); }
+      if (p === "rentals/vehicles" || p === "rentals/packages" || p === "rentals/bookings") { list(db.rentals[key]).push({ ...body, id: "r" + Date.now() }); save(); return ok({ success: true, message: "Saved on this device." }); }
+      if (!Array.isArray(db[key])) db[key] = [];
+      db[key].push({ ...body, id: body.id || ("d" + Date.now()), createdAt: Date.now() });
+      save();
+      return ok({ success: true, message: "Saved on this device." });
+    }
+  };
+})();
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -162,8 +224,8 @@ const state = {
   currentName: "",
   authMethod: "email",
   authIntent: "login",
-  user: null,
-  isAdmin: false,
+  user: { id: "demo", name: "AutoAidra", email: "demo@autoaidra.local", accountType: "customer", isAdmin: true },
+  isAdmin: true,
   wallet: null,
   vehicles: [],
   providers: null,
@@ -187,7 +249,7 @@ const state = {
   messageThread: { withEmail: "", adId: "", adTitle: "" },
   fees: { carAdFeeFixed: 500, adRerunFeeFixed: 500, bookingFeePercent: 2 },
   language: "en",
-  theme: "light"
+  theme: "dark"
 };
 
 function storageGet(key, fallback) {
@@ -363,46 +425,16 @@ function goBackPage() {
 
 // Direct one-click open for Admin Dashboard and Mechanic Workspace (100% local, no login/signup form)
 async function openAdminDirect(btn) {
-  try {
-    if (!state.isAdmin || state.user?.email !== "tehreemramzan14@gmail.com") {
-      const res = await api("/api/auth/quick-admin", { method: "POST", body: {}, busyButton: btn, busyLabel: "Opening…" });
-      if (res?.user) state.user = res.user;
-      await refreshMe();
-      await Promise.all([loadWallet(), loadVehicles(), loadProviders(), loadMechanics(), loadBookings(), loadMyAds()]);
-      if (state.isAdmin) await loadAdminApplications();
-    } else {
-      await refreshMe();
-    }
-    hideAuth();
-    closeAllModals();
-    showPage("admin");
-  } catch (error) {
-    showToast(errorMessage(error, "Could not open Admin Dashboard."));
-    setAuthMessage(errorMessage(error, "Could not open Admin Dashboard."), "error");
-  }
+  state.isAdmin = true;
+  hideAuth();
+  closeAllModals();
+  showPage("admin");
 }
 
 async function openMechanicDirect(btn) {
-  try {
-    if (!state.user) {
-      const res = await api("/api/auth/quick-mechanic", { method: "POST", body: {}, busyButton: btn, busyLabel: "Opening…" });
-      if (res?.user) state.user = res.user;
-      await refreshMe();
-      hideAuth();
-      await Promise.all([loadWallet(), loadVehicles(), loadProviders(), loadMechanics(), loadBookings(), loadMyAds()]);
-    } else {
-      await refreshMe();
-    }
-    hideAuth();
-    closeAllModals();
-    showPage("provider");
-    if (!state.user?.providerStatus) {
-      showToast("Mechanic workspace opened. Add workshop details or view bookings.");
-    }
-  } catch (error) {
-    showToast(errorMessage(error, "Could not open Mechanic Workspace."));
-    setAuthMessage(errorMessage(error, "Could not open Mechanic Workspace."), "error");
-  }
+  hideAuth();
+  closeAllModals();
+  showPage("provider");
 }
 
 document.addEventListener("click", (event) => {
@@ -904,12 +936,12 @@ function syncTopupMethodUI() {
 }
 
 function renderWallet() {
-  const balanceText = state.wallet ? `Rs. ${formatMoney(state.wallet.balance)}` : "Rs. —";
+  const balanceText = `Rs. ${formatMoney(Number(state.wallet?.balance) || 0)}`;
   const balance = $("#walletBalance");
-  if (balance) balance.textContent = state.wallet ? `Rs. ${formatMoney(state.wallet.balance)}` : "—";
+  if (balance) balance.textContent = balanceText;
   $("#fixedWalletBalance") && ($("#fixedWalletBalance").textContent = balanceText);
   $$(".listing-balance").forEach((element) => {
-    element.textContent = state.wallet ? `Rs. ${formatMoney(state.wallet.balance)}` : "—";
+    element.textContent = balanceText;
   });
 
   const transactions = Array.isArray(state.wallet?.transactions) ? state.wallet.transactions : [];
@@ -1171,27 +1203,9 @@ async function handleMeAfterAuth() {
 }
 
 async function initSession() {
+  state.isAdmin = true;
   safeReplaceState({ aaPage: "home" });
-  try {
-    const session = await api("/api/auth/get-session");
-    if (!session?.user && !session?.session) {
-      state.user = null;
-      state.isAdmin = false;
-      authStep("Intro", { fromHistory: true });
-      safeReplaceState({ aaAuthStep: "Intro" });
-      return;
-    }
-    await handleMeAfterAuth();
-  } catch (error) {
-    const message = errorMessage(error, "Sign in required.");
-    authStep("Intro", { fromHistory: true });
-    safeReplaceState({ aaAuthStep: "Intro" });
-    if (/sign in|unauthor|401/i.test(message)) {
-      setAuthMessage("");
-    } else {
-      setAuthMessage(message, "error");
-    }
-  }
+  await enterWorkspace("home");
 }
 
 const GMAIL_RE = /^[a-z0-9._%+-]+@gmail\.com$/i;
@@ -1822,6 +1836,7 @@ $("#notificationForm")?.addEventListener("change", () => {
 });
 
 $("#themeToggle")?.addEventListener("click", () => applyTheme(state.theme === "dark" ? "light" : "dark"));
+$("#adminThemeToggle")?.addEventListener("click", () => applyTheme(state.theme === "dark" ? "light" : "dark"));
 $("#themeSelect")?.addEventListener("change", (event) => applyTheme(event.target.value));
 $("#languageToggle")?.addEventListener("click", () => applyLanguage(state.language === "en" ? "ur" : "en"));
 $("#heroLangToggle")?.addEventListener("click", () => applyLanguage(state.language === "en" ? "ur" : "en"));
@@ -3340,7 +3355,7 @@ document.addEventListener("click", async (event) => {
   if (sellerTab) { state.sellerAdsTab = sellerTab.dataset.sellerTab; $$("#page-seller [data-seller-tab]").forEach(b=>b.classList.toggle("active", b===sellerTab)); renderMyAds(); }
 });
 
-applyTheme(storageGet("theme", "light"));
+applyTheme(storageGet("theme", "dark"));
 applyLanguage(storageGet("language", "en"));
 loadLocalProfile();
 setMinimumDate();

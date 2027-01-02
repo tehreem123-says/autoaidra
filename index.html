@@ -7,84 +7,10 @@
   <meta name="description" content="AutoAidra - vehicle services, roadside help, marketplace and car rentals.">
   <title>AutoAidra | Vehicle Care, On Demand</title>
   <link rel="icon" href="assets/logo-user.png">
-  <!-- Frontend-only static website: works by opening index.html directly (no backend/server required). -->
+  <!-- Frontend-only static design: no backend, no login; works by opening index.html directly. -->
   <link rel="stylesheet" href="style.css?v=10">
 </head>
-<body data-theme="light">
-
-  <!-- ============ AUTH / ONBOARDING ============ -->
-  <div class="auth-screen" id="authScreen" hidden>
-    <div class="auth-card">
-      <img class="auth-logo" src="assets/logo-user.png" alt="AutoAidra">
-
-      <section class="auth-step" id="authIntroStep">
-        <p class="brand-name">AutoAidra</p>
-        <h1>Welcome to AutoAidra</h1>
-        <p class="welcome-copy">Your vehicle companion for services, parts, cars and rentals. One account, multiple automotive possibilities.</p>
-        <div class="auth-features welcome-features">
-          <div><span class="feature-icon"><svg class="icon" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"/></svg></span><div><b>Book trusted services</b><small>Verified workshops for repairs, servicing and roadside help.</small></div></div>
-          <div><span class="feature-icon"><svg class="icon" viewBox="0 0 24 24"><path d="M16 10a4 4 0 0 1-8 0"/><path d="M3.103 6.034h17.794"/><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/></svg></span><div><b>Buy and sell</b><small>Spare parts, used cars and rentals in one place.</small></div></div>
-          <div><span class="feature-icon"><svg class="icon" viewBox="0 0 24 24"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></svg></span><div><b>One wallet</b><small>Pay for everything from your AutoAidra wallet.</small></div></div>
-        </div>
-        <button class="btn btn-primary full welcome-primary" id="authGetStarted" type="button"><span>Get started</span><svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button>
-        <button class="btn btn-soft full welcome-text" id="authExisting" type="button"><svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg><span>Log in (I already have an account)</span></button>
-        <div class="quick-open-box">
-          <p class="quick-open-title">Open directly (no login / signup needed)</p>
-          <div class="quick-open-row">
-            <button type="button" class="btn btn-primary" data-quick-open="admin">Admin Dashboard</button>
-            <button type="button" class="btn btn-soft" data-quick-open="mechanic">Mechanic Workspace</button>
-          </div>
-        </div>
-        <p class="auth-foot welcome-note"><svg class="icon" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><span>Get started = Sign up · Log in = existing account</span></p>
-      </section>
-
-      <section class="auth-step" id="authEmailStep" hidden>
-        <button class="btn btn-soft auth-back-top" type="button" data-auth-back="1">← Back</button>
-        <p class="eyebrow">YOUR AUTOAIDRA ACCOUNT</p>
-        <h1>Welcome back</h1>
-        <p class="muted center">Enter your Gmail address and password to log in.</p>
-        <form id="authEmailForm" class="auth-form" novalidate>
-          <label>Gmail address<input id="authEmail" type="email" inputmode="email" autocomplete="username" placeholder="you@gmail.com" required></label>
-          <label>Password<input id="authPassword" type="password" autocomplete="current-password" placeholder="Enter password" required></label>
-          <button class="btn btn-primary full" type="submit" id="authSubmitBtn">Log in</button>
-        </form>
-        <button class="link-button" id="authSwitchMode" type="button">New here? Sign up</button>
-        <button class="link-button" id="authBackToIntro" type="button" data-auth-back="1">← Back to welcome</button>
-        <p class="auth-foot" id="authEmailFoot">No OTP, no verification link.</p>
-      </section>
-
-      <section class="auth-step" id="authSignupStep" hidden>
-        <button class="btn btn-soft auth-back-top" type="button" data-auth-back="1">← Back</button>
-        <p class="eyebrow">CREATE YOUR ACCOUNT</p>
-        <h1>Sign up</h1>
-        <p class="muted center">Create your AutoAidra account with Gmail and a password.</p>
-        <form id="authSignupForm" class="auth-form" novalidate>
-          <label>Full name<input id="authSignupName" type="text" autocomplete="name" placeholder="Your full name" required></label>
-          <label>Gmail address<input id="authSignupEmail" type="email" inputmode="email" autocomplete="username" placeholder="you@gmail.com" required></label>
-          <label>Password<input id="authSignupPassword" type="password" autocomplete="new-password" placeholder="At least 6 characters" required></label>
-          <label>Confirm password<input id="authSignupConfirm" type="password" autocomplete="new-password" placeholder="Re-enter your password" required></label>
-          <button class="btn btn-primary full" type="submit" id="authSignupBtn">Create Account</button>
-        </form>
-        <button class="link-button" id="authSignupLogin" type="button">Already have an account? Log in</button>
-        <button class="link-button" id="authSignupBack" type="button" data-auth-back="1">← Back to welcome</button>
-        <p class="auth-foot">No OTP, no email verification.</p>
-      </section>
-
-      <section class="auth-step" id="authAccountTypeStep" hidden>
-        <p class="eyebrow">ACCOUNT SETUP</p>
-        <h1>How will you use AutoAidra?</h1>
-        <p class="muted center">Choose one to set up your workspace.</p>
-        <div class="auth-choices">
-          <button type="button" class="auth-choice" data-account-type="customer"><b>I Want a Service</b><small>Find services, roadside help, parts and rentals.</small></button>
-          <button type="button" class="auth-choice" data-account-type="provider"><b>I Am a Mechanic</b><small>Accept booking requests and offer repair services.</small></button>
-          <button type="button" class="auth-choice" data-account-type="seller"><b>I Am a Seller</b><small>List cars, bikes or car parts in the marketplace.</small></button>
-        </div>
-        <button class="link-button" id="authAccountTypeBack" type="button" style="margin-top:14px">← Back to Log in</button>
-      </section>
-
-      <p class="auth-message" id="authMessage" role="status" aria-live="polite"></p>
-    </div>
-  </div>
+<body data-theme="dark">
 
   <!-- ============ APP SHELL ============ -->
   <div class="app-shell">
@@ -103,7 +29,7 @@
           <button class="btn btn-soft header-quick-btn" type="button" data-quick-open="mechanic" title="Open Mechanic Workspace directly">Mechanic</button>
           <button class="wallet-chip" id="fixedWallet" data-page="wallet" title="AutoAidra Wallet">
             <svg class="icon icon-white" viewBox="0 0 24 24"><path d="M3 7h15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/><path d="M16 13h3"/></svg>
-            <span id="fixedWalletBalance">Rs. —</span>
+            <span id="fixedWalletBalance">Rs. 0.00</span>
           </button>
           <button class="icon-button" id="themeToggle" aria-label="Toggle light and dark appearance" title="Light / Dark">
             <svg class="icon sun-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
@@ -113,8 +39,6 @@
           <button class="icon-button" id="notificationsButton" aria-label="Notifications">
             <svg class="icon" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
           </button>
-          <button class="btn btn-soft header-quick-btn hidden" id="headerSignInBtn" type="button">Sign in</button>
-          <button class="btn btn-soft header-quick-btn hidden" id="headerSignOutBtn" type="button">Sign out</button>
         </div>
       </div>
     </header>
@@ -394,7 +318,7 @@
       <!-- MESSAGES -->
       <section class="page" id="page-messages">
         <div class="page-heading"><div><p class="eyebrow">COMMUNICATION</p><h1 data-i18n="nav.messages">Messages</h1><p class="muted">Buyer aur seller ke darmiyan text aur voice messages (isi device par saved).</p></div></div>
-        <div class="notice"><b>Real messaging (local demo)</b><p>Yahan aap listing seller ko message bhej sakte hain, aur seller isi device par apne account se login karke reply de sakta hai. Voice note record karke playable audio message bhi bhej sakte hain. (No backend/server — messages isi browser ke localStorage mein save hotay hain, is liye doosri device par sync nahi hotay.)</p></div>
+        <div class="notice"><b>Real messaging (local demo)</b><p>Yahan aap listing seller ko message bhej sakte hain, aur seller isi device par reply de sakta hai. Voice note record karke playable audio message bhi bhej sakte hain. (No backend/server — messages isi browser ke localStorage mein save hotay hain, is liye doosri device par sync nahi hotay.)</p></div>
         <div class="card">
           <div class="section-head" style="margin-bottom:8px"><h3>Conversations</h3><button class="text-link" id="refreshMessagesBtn" type="button">Refresh</button></div>
           <div id="messageThreadList" class="admin-list"><div class="empty-state compact">No conversations yet. Open a listing and tap “Message Seller”.</div></div>
@@ -430,7 +354,7 @@
       <!-- WALLET -->
       <section class="page" id="page-wallet">
         <div class="page-heading"><div><p class="eyebrow">PAYMENTS</p><h1>AutoAidra Wallet</h1><p class="muted">Current balance, add money, payment history, deductions and refunds. (Frontend demo — no real bank/payment gateway.)</p></div></div>
-        <div class="wallet-card"><p>Available balance</p><h2 id="walletBalance">Rs. —</h2><button class="btn btn-primary" id="openAddMoneyBtn" type="button" style="margin-top:12px">Add Money</button></div>
+        <div class="wallet-card"><p>Available balance</p><h2 id="walletBalance">Rs. 0.00</h2><button class="btn btn-primary" id="openAddMoneyBtn" type="button" style="margin-top:12px">Add Money</button></div>
         <div class="card">
           <h3>How payment works (clear)</h3>
           <div class="notice" style="margin-top:0">
@@ -497,7 +421,7 @@
               <label>Email address<input id="profileEmail" type="email" readonly></label>
               <button class="btn btn-primary full" type="submit" data-i18n="common.save">Save name</button>
             </form>
-            <p class="notice">You can update your name here. Email is your login ID.</p>
+            <p class="notice">You can update your name here.</p>
           </div>
 
           <div class="card">
@@ -549,8 +473,7 @@
             <div class="capability"><span><b>Marketplace Seller</b><small>Create a digital shop</small></span><button class="text-link" data-page="seller" type="button">Open →</button></div>
             <div class="capability" id="adminCapability"><span><b>Admin Dashboard</b><small>Finance, marketplace and staff oversight</small></span><button class="text-link" data-quick-open="admin" type="button">Open →</button></div>
             <hr>
-            <button class="text-link" id="logoutDemo" type="button">Sign out</button>
-          </div>
+            </div>
         </div>
       </section>
 
@@ -611,7 +534,13 @@
       <section class="page" id="page-admin">
         <div class="page-heading">
           <div><p class="eyebrow">ADMIN CONSOLE</p><h1>AutoAidra Admin Dashboard</h1><p class="muted">Manage users, fees, bookings and listings. (Frontend demo — data is saved on this device.)</p></div>
-          <button class="btn btn-soft" type="button" id="adminRefreshBtn">Refresh</button>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <button class="icon-button admin-theme-toggle" id="adminThemeToggle" aria-label="Toggle light and dark appearance" title="Day / Night mode">
+              <svg class="icon sun-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+              <svg class="icon moon-icon" viewBox="0 0 24 24"><path d="M20 15.5A8.5 8.5 0 0 1 8.5 4 8.5 8.5 0 1 0 20 15.5Z"/></svg>
+            </button>
+            <button class="btn btn-soft" type="button" id="adminRefreshBtn">Refresh</button>
+          </div>
         </div>
 
         <div class="admin-layout">
@@ -865,6 +794,7 @@
       <button class="bottom-nav-item" data-page="services" type="button"><svg class="icon" viewBox="0 0 24 24"><path d="M14.7 6.3a5 5 0 0 0-6.4 6.4L3 18l3 3 5.3-5.3a5 5 0 0 0 6.4-6.4l-3 3-3-3 3-3Z"/></svg><span data-i18n="nav.services">Services</span></button>
       <button class="bottom-nav-item" data-page="marketplace" type="button"><svg class="icon" viewBox="0 0 24 24"><path d="M6 8V6a6 6 0 1 1 12 0v2"/><path d="M3 8h18l-1 13H4L3 8Z"/></svg><span data-i18n="nav.buySell">Buy &amp; Sell</span></button>
       <button class="bottom-nav-item" data-page="messages" type="button"><svg class="icon" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H7l-4 3v-7a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8Z"/></svg><span data-i18n="nav.messages">Messages</span></button>
+      <button class="bottom-nav-item" data-page="wallet" type="button"><svg class="icon" viewBox="0 0 24 24"><path d="M3 7h15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/><path d="M16 13h3"/></svg><span>Wallet</span></button>
       <button class="bottom-nav-item" data-page="profile" type="button"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg><span data-i18n="nav.profile">Profile</span></button>
     </nav>
   </div>
@@ -875,7 +805,6 @@
   <div class="modal hidden" id="serviceModal" aria-hidden="true"><div class="modal-box"><button class="modal-close" data-close type="button" aria-label="Close"><svg class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><p class="eyebrow">SERVICE DETAILS</p><h2 id="serviceModalTitle">Service</h2><p class="muted" id="serviceModalDescription"></p><p class="notice">Confirm your mechanic and estimated repair amount on the booking screen.</p><div class="button-row"><button class="btn btn-primary" id="serviceModalBook" type="button">Book this service</button><button class="btn btn-soft" data-close type="button">Close</button></div></div></div>
 
   <div class="toast" id="toast" role="status"></div>
-  <script src="local-api.js?v=10"></script>
   <script src="script.js?v=10"></script>
 </body>
 </html>
