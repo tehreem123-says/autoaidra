@@ -1,30 +1,46 @@
 /* AutoAidra — mobile-first app shell with real Light + Dark themes */
-:root,
-[data-theme="blue"],
-[data-theme="dark"],
-[data-theme="light"]{
-  /* Logo Blue theme — applied everywhere (logo navy #002058 + electric blue #0058F8) */
-  --blue:#0058F8;
-  --blue-dark:#0043C2;
-  --blue-deep:#04153B;
-  --blue-050:#0D347D;
-  --blue-100:#13469E;
-  --blue-200:#3B7BDB;
-  --navy:#04173D;
-  --navy-deep:#030F28;
+:root{
+  /* Light theme (default) */
+  --blue:#0A3D91;
+  --blue-dark:#072F6F;
+  --blue-deep:#06275C;
+  --blue-050:#EEF5FF;
+  --blue-100:#DCEBFF;
+  --blue-200:#9FC2F2;
+  --navy:#07215A;
+  --navy-deep:#041A44;
   --navy-accent:#FFFFFF;
-  --ink:#FFFFFF;
-  --muted:#C8DEFF;
-  --line:#2358B8;
-  --surface:#0A2B66;
-  --bg:#051B47;
-  --icon-blue:#8CC8FF;
-  --success:#5EE7A5;
-  --danger:#FF8A8A;
-  --gold:#0058F8;
-  --shadow:0 8px 24px rgba(2,12,38,.45);
-  --shadow-sm:0 2px 10px rgba(2,12,38,.32);
+  --ink:#10233F;
+  --muted:#50627D;
+  --line:#D5E2F2;
+  --surface:#FFFFFF;
+  --bg:#F3F7FC;
+  --success:#157A4A;
+  --danger:#C0392B;
+  --gold:#0A3D91;
+  --shadow:0 8px 24px rgba(16,35,63,.10);
+  --shadow-sm:0 2px 10px rgba(16,35,63,.08);
   --radius:16px;
+}
+[data-theme="dark"]{
+  --blue:#2F68AD;
+  --blue-dark:#123A7A;
+  --blue-deep:#020C26;
+  --blue-050:#0A285F;
+  --blue-100:#123876;
+  --blue-200:#245BA0;
+  --navy:#041A44;
+  --navy-deep:#020C26;
+  --navy-accent:#FFFFFF;
+  --ink:#F3F8FF;
+  --muted:#C9D8EC;
+  --line:#1D4C93;
+  --surface:#071E50;
+  --bg:#020C26;
+  --success:#4CCB8A;
+  --danger:#FF7A7A;
+  --shadow:0 8px 24px rgba(2,12,38,.55);
+  --shadow-sm:0 2px 10px rgba(2,12,38,.42);
 }
 
 *{box-sizing:border-box;margin:0;padding:0}
@@ -540,21 +556,28 @@ td{color:var(--muted)}
 .status.bad{background:rgba(192,57,43,.1);color:var(--danger);border:1px solid rgba(192,57,43,.25)}
 [data-theme="dark"] .status.warn{color:#FFD479}
 
-/* Admin tabs — original layout: horizontal scrollable pills on mobile, sticky left sidebar on desktop */
-.admin-mobile-nav{display:none!important}
+/* Admin tabs — readable in light and dark, wrapped cleanly on mobile */
+.admin-mobile-nav{display:grid;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px}
+.admin-mobile-nav label{font-size:12px;color:var(--ink)}
 .admin-tab{color:var(--ink)}
-.admin-tab .icon{color:var(--icon-blue)!important}
+.admin-tab .icon{color:var(--blue)!important}
 .admin-tab:hover{background:var(--blue-050)}
 .admin-tab.active{background:var(--blue);border-color:var(--blue);color:#FFFFFF!important}
 .admin-tab.active .icon{color:#FFFFFF!important}
-.admin-sidebar{display:flex;flex-wrap:nowrap;align-items:center;gap:6px;overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:10px;-webkit-overflow-scrolling:touch}
-.admin-group-label{flex:none;font-size:9px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);opacity:1;padding:8px 10px 4px;align-self:center;margin:0;line-height:1.2;white-space:nowrap;border:0;background:transparent}
+.admin-group-label{color:var(--muted);opacity:1}
+.admin-group-btn{color:var(--blue);background:var(--blue-050);border:1px solid var(--line);text-decoration:none;font-size:10px;padding:7px 10px;border-radius:8px;min-height:36px}
+.admin-group-btn:hover{background:var(--blue-100);opacity:1}
+.admin-sidebar{flex-wrap:wrap;overflow-x:visible}
+@media (max-width:899px){
+  .admin-layout{gap:10px}
+  .admin-sidebar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:12px}
+  .admin-sidebar .admin-tab{white-space:normal;justify-content:flex-start;line-height:1.3;width:100%;text-align:left}
+  .admin-sidebar .admin-group-label{grid-column:1/-1;padding:8px 10px 3px;border-bottom:1px solid var(--line)}
+}
 @media (min-width:900px){
-  .admin-mobile-nav{display:none!important}
-  .admin-layout{grid-template-columns:230px minmax(0,1fr);gap:18px}
-  .admin-sidebar{position:sticky;top:74px;flex-direction:column;flex-wrap:nowrap;align-items:stretch;overflow:visible;padding:14px}
-  .admin-group-label{padding:12px 10px 4px;align-self:stretch}
-  .admin-tab{width:100%;justify-content:flex-start}
+  .admin-mobile-nav{display:none}
+  .admin-sidebar{flex-direction:column;flex-wrap:nowrap;align-items:stretch}
+  .admin-group-label{text-align:left}
 }
 .admin-kpi small{color:var(--muted);opacity:1}
 .admin-kpi b{color:var(--ink)}
@@ -615,66 +638,3 @@ td{color:var(--muted)}
 .topup-method-fields input{background:var(--surface);color:var(--ink)}
 #providerLogoPreview{max-width:96px;max-height:96px;border-radius:12px;margin-top:8px;border:1px solid var(--line);object-fit:cover;background:#fff}
 html[dir="rtl"] .listing-card,html[dir="rtl"] .msg-bubble,html[dir="rtl"] .ad-detail-main{text-align:right}
-
-/* Logo Blue everywhere — clean contrast overrides */
-.auth-card:has(#authIntroStep:not([hidden])) h1,.auth-card:has(#authIntroStep:not([hidden])) .intro-title{color:#FFFFFF!important}
-.auth-step h1,.page-heading h1,.card h3,.section-head h3{color:var(--ink)}
-.quick-open-title,.quick-open-box p{color:var(--ink)!important}
-[data-theme="blue"] .sun-icon{display:none}
-[data-theme="blue"] .moon-icon{display:inline-block}
-.btn-danger,.admin-actions button.danger{background:#C62828;color:#FFFFFF}
-.btn-danger:hover{background:#B02126}
-.service-icon,.service-icon .icon,.quick-icon,.quick-icon .icon,.big-icon,.empty-icon,.transaction-symbol,.vehicle-row>span,.listing-choice-icon,.choice .icon,.ai-chip{color:var(--icon-blue)!important}
-.roadside-highlight .service-icon,.roadside-highlight .service-icon .icon{color:#FFFFFF!important}
-.admin-tab .icon{color:var(--icon-blue)!important}
-.admin-tab.active .icon{color:#FFFFFF!important}
-.ai-ask-bar textarea{background:var(--blue-050);color:var(--ink);border-color:var(--line)}
-.ai-bubble-bot .muted{color:var(--muted)}
-.segment.active{background:var(--blue);color:#FFFFFF}
-.hero-logo{background:#04153B;border-color:rgba(140,200,255,.4)}
-.hero-card{background:linear-gradient(135deg,#04153B 0%,#0043C2 58%,#0058F8 135%)}
-.hero-emergency{background:#0058F8;border:1px solid rgba(140,200,255,.35)}
-.wallet-card{background:linear-gradient(120deg,#04153B,#0058F8)}
-.wallet-card .btn-primary{background:#0058F8;border:1px solid rgba(255,255,255,.35);color:#FFFFFF!important}
-.roadside-highlight{background:linear-gradient(135deg,#04153B,#0043C2)}
-.roadside-highlight .service-icon{background:rgba(255,255,255,.14)}
-.bottom-nav-item.active{background:var(--blue);color:#FFFFFF}
-.bottom-nav-item.active span,.bottom-nav-item.active .icon{color:#FFFFFF}
-.status.success,.status.good,.admin-status.success{background:rgba(94,231,165,.14);color:var(--success);border-color:rgba(94,231,165,.38)}
-.status.warn{background:rgba(255,212,121,.14);color:#FFD479;border-color:rgba(255,212,121,.4)}
-.status.cancelled,.status.bad,.admin-status.cancelled{background:rgba(255,138,138,.14);color:var(--danger);border-color:rgba(255,138,138,.4)}
-input:focus,select:focus,textarea:focus{border-color:#8CC8FF;box-shadow:0 0 0 3px rgba(0,88,248,.28)}
-.admin-group-btn{display:none!important}
-.bottom-nav{background:linear-gradient(135deg,#04153B,#0A2B66);border-color:rgba(140,200,255,.22)}
-.bottom-nav-item{color:#E6F0FF}
-.bottom-nav-item span,.bottom-nav-item .icon{color:#E6F0FF}
-.bottom-nav-item.active{background:var(--blue);color:#FFFFFF}
-.bottom-nav-item.active span,.bottom-nav-item.active .icon{color:#FFFFFF}
-.wallet-home-link{display:flex;align-items:center;gap:12px;width:100%;margin-top:10px;padding:13px 14px;border-radius:14px;border:1px solid var(--line);background:linear-gradient(120deg,#04153B,#0D347D);color:#FFFFFF;text-align:start;box-shadow:var(--shadow-sm)}
-.wallet-home-icon{width:40px;height:40px;border-radius:12px;background:var(--blue);display:grid;place-items:center;color:#FFFFFF;flex:none}
-.wallet-home-icon .icon{color:#FFFFFF}
-.wallet-home-text{flex:1;min-width:0;display:grid;gap:2px}
-.wallet-home-text b{font-size:14px;color:#FFFFFF}
-.wallet-home-text small{font-size:11px;color:var(--muted)}
-.wallet-home-amount{font-size:14px;font-weight:800;color:#8CC8FF;white-space:nowrap}
-.admin-row{flex-wrap:wrap}
-.admin-row .vehicle-actions{flex:0 0 auto;display:flex;gap:6px;flex-wrap:wrap}
-#providerLogoPreview{background:var(--blue-050)}
-/* Wallet balance always visible at the top on every page (never hidden inside hamburger) */
-.header-actions{margin-inline-start:0}
-.mobile-menu-btn{margin-inline-start:0}
-#fixedWallet{margin-inline-start:auto;flex:none;background:linear-gradient(135deg,#0058F8,#0043C2);border:1px solid rgba(140,200,255,.6);color:#FFFFFF;max-width:136px;cursor:pointer;box-shadow:0 4px 14px rgba(0,88,248,.35)}
-#fixedWallet:hover{background:#0043C2}
-#fixedWallet .icon{color:#FFFFFF!important;flex:none}
-#fixedWallet span{color:#FFFFFF!important;font-weight:800}
-@media (max-width:560px){
-  .header-inner{gap:6px;padding-inline:10px}
-  .brand{gap:6px}
-  .brand-logo{width:30px;height:30px}
-  .brand-name{font-size:14px}
-  .wallet-chip{min-height:34px;padding:5px 9px;gap:5px}
-  #fixedWallet{max-width:116px}
-  #fixedWallet span{font-size:10px}
-  #fixedWallet .icon{width:15px;height:15px}
-  .mobile-menu-btn{width:34px;height:34px}
-}

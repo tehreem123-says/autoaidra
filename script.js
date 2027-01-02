@@ -187,7 +187,7 @@ const state = {
   messageThread: { withEmail: "", adId: "", adTitle: "" },
   fees: { carAdFeeFixed: 500, adRerunFeeFixed: 500, bookingFeePercent: 2 },
   language: "en",
-  theme: "blue"
+  theme: "light"
 };
 
 function storageGet(key, fallback) {
@@ -311,12 +311,10 @@ function renderPageUI(name) {
   if (sectionName) sectionName.textContent = t("page." + name) || pageNames[name] || name;
   window.scrollTo({ top: 0, behavior: "smooth" });
   if (name === "admin") {
-    let tab = state.adminTab || "overview";
-    if (!document.getElementById("adminView-" + tab)) tab = "overview";
-    state.adminTab = tab;
+    const tab = state.adminTab || "overview";
     $$(".admin-tab").forEach((b) => b.classList.toggle("active", b.dataset.adminTab === tab));
+    if ($("#adminMobileTabSelect")) $("#adminMobileTabSelect").value = tab;
     $$(".admin-panel").forEach((p) => p.classList.toggle("active", p.id === "adminView-" + tab));
-    scrollActiveAdminTabIntoView();
     loadAdminTab(tab);
   }
   if (name === "orders") loadOrders();
@@ -327,13 +325,8 @@ function renderPageUI(name) {
   if (name === "adDetail" && state.currentAd?.id) loadAdDetail(state.currentAd.id);
   if (name === "seller") loadMyAds();
   if (name === "booking") { loadMechanics(); loadBookings(); }
-  if (name === "provider") {
-    renderAccountIdentity();
-    $("#providerForm")?.classList.toggle("hidden", !!state.isAdmin);
-    $("#providerBookingsCard")?.classList.toggle("hidden", !!state.isAdmin);
-    if (state.isAdmin) { loadAdminApplications(); } else { $("#adminPanel")?.classList.add("hidden"); loadBookings(); prefillProviderForm(); }
-  }
-  loadWallet();
+  if (name === "provider") { renderAccountIdentity(); loadBookings(); prefillProviderForm(); if (state.isAdmin) loadAdminApplications(); }
+  if (name === "wallet") loadWallet();
   return name;
 }
 
@@ -641,16 +634,16 @@ function updateGreeting() {
 }
 
 function applyTheme(theme) {
-  state.theme = "blue";
-  document.documentElement.dataset.theme = "blue";
-  document.body.dataset.theme = "blue";
+  state.theme = theme === "dark" ? "dark" : "light";
+  document.documentElement.dataset.theme = state.theme;
+  document.body.dataset.theme = state.theme;
   const meta = $('meta[name="theme-color"]');
-  if (meta) meta.content = "#051B47";
+  if (meta) meta.content = state.theme === "dark" ? "#020C26" : "#07215A";
   const select = $("#themeSelect");
-  if (select) select.value = "blue";
+  if (select) select.value = state.theme;
   const toggle = $("#themeToggle");
-  if (toggle) toggle.title = "Logo Blue theme";
-  storageSet("theme", "blue");
+  if (toggle) toggle.title = state.theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
+  storageSet("theme", state.theme);
 }
 
 function renderServiceCatalog() {
@@ -911,13 +904,12 @@ function syncTopupMethodUI() {
 }
 
 function renderWallet() {
-  const balanceText = state.wallet ? `Rs. ${formatMoney(state.wallet.balance)}` : "Rs. 0.00";
+  const balanceText = state.wallet ? `Rs. ${formatMoney(state.wallet.balance)}` : "Rs. —";
   const balance = $("#walletBalance");
-  if (balance) balance.textContent = balanceText;
+  if (balance) balance.textContent = state.wallet ? `Rs. ${formatMoney(state.wallet.balance)}` : "—";
   $("#fixedWalletBalance") && ($("#fixedWalletBalance").textContent = balanceText);
-  $("#homeWalletBalance") && ($("#homeWalletBalance").textContent = balanceText);
   $$(".listing-balance").forEach((element) => {
-    element.textContent = balanceText;
+    element.textContent = state.wallet ? `Rs. ${formatMoney(state.wallet.balance)}` : "—";
   });
 
   const transactions = Array.isArray(state.wallet?.transactions) ? state.wallet.transactions : [];
@@ -1040,19 +1032,16 @@ function renderProviders() {
   } else if (!state.providers.length) {
     html = `<div class="empty-state compact"><h3>${escapeHtml(t("providers.none"))}</h3></div>`;
   } else {
-    html = `<div class="notice" style="margin-bottom:10px"><b>Admin review:</b> niche kisi bhi mechanic ko yahin approve/reject karein, ya logo aur filters ke saath mukammal panel kholein. <button class="btn btn-soft btn-sm" type="button" data-open-provider-admin style="margin-top:6px">Open Provider Applications Panel →</button></div>` + state.providers.map((item) => {
+    html = state.providers.map((item) => {
       const id = item.id || item._id || "";
       const name = item.businessName || item.fullName || "Provider";
       const categories = Array.isArray(item.serviceCategories) ? item.serviceCategories.join(", ") : item.serviceCategories || "";
       const meta = [item.fullName, item.city, categories].filter(Boolean).join(" · ");
       const status = item.status || "pending";
       const statusClass = status === "approved" ? "success" : status === "rejected" ? "cancelled" : "pending";
-      return `<div class="admin-item" data-provider-id="${escapeHtml(id)}" style="margin-bottom:8px">
-        <div class="admin-item-head">
-          <div style="display:flex;align-items:center;gap:10px;min-width:0">${item.logo ? `<img src="${escapeHtml(item.logo)}" alt="" style="width:40px;height:40px;border-radius:10px;object-fit:cover;background:var(--blue-050);flex-shrink:0">` : ""}<div><strong>${escapeHtml(name)}</strong><div class="muted small">${escapeHtml(meta || "AutoAidra provider")}</div></div></div>
-          <span class="status ${statusClass}">${escapeHtml(status)}</span>
-        </div>
-        <div class="button-row" style="margin-top:6px"><button class="btn btn-primary btn-sm" type="button" data-admin-provider-id="${escapeHtml(id)}" data-admin-provider-action="approve">Approve</button><button class="btn btn-soft btn-sm danger" type="button" data-admin-provider-id="${escapeHtml(id)}" data-admin-provider-action="reject">Reject</button></div>
+      return `<div class="admin-row" data-provider-id="${escapeHtml(id)}">
+        <div><strong>${escapeHtml(name)}</strong><small>${escapeHtml(meta || "AutoAidra provider")}</small></div>
+        <span class="status ${statusClass}">${escapeHtml(status)}</span>
       </div>`;
     }).join("");
   }
@@ -1089,7 +1078,57 @@ async function loadAdminApplications() {
   const panel = $("#adminPanel");
   if (!panel || !state.isAdmin) return;
   panel.classList.remove("hidden");
-  await loadAdminProviders();
+  const container = $("#adminApplications");
+  container.textContent = "Loading…";
+  try {
+    const applications = await getProviderApplications();
+    container.innerHTML = "";
+    if (!applications.length) {
+      container.innerHTML = `<div class="empty-state compact">${escapeHtml(t("providers.none"))}</div>`;
+      return;
+    }
+    applications.forEach((item) => {
+      const id = item.id || item._id;
+      const row = document.createElement("div");
+      row.className = "admin-row";
+      const info = document.createElement("div");
+      const title = document.createElement("strong");
+      title.textContent = item.businessName || item.fullName || "Provider application";
+      const meta = document.createElement("small");
+      meta.textContent = [item.fullName, item.city, item.status || "pending"].filter(Boolean).join(" · ");
+      info.append(title, meta);
+      row.appendChild(info);
+
+      if (id) {
+        const actions = document.createElement("div");
+        actions.className = "vehicle-actions";
+        ["approve", "reject"].forEach((action) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.textContent = action === "approve" ? "Approve" : "Reject";
+          if (action === "reject") button.className = "danger";
+          button.addEventListener("click", async () => {
+            try {
+              await api(`/api/admin/providers/${encodeURIComponent(id)}/review`, {
+                method: "POST", body: { action }, busyButton: button, busyLabel: "Saving…"
+              });
+              state.providers = null;
+              await loadProviders();
+              await loadAdminApplications();
+              showToast(action === "approve" ? "Application approved." : "Application rejected.");
+            } catch (error) {
+              showToast(errorMessage(error, "Could not update application."));
+            }
+          });
+          actions.appendChild(button);
+        });
+        row.appendChild(actions);
+      }
+      container.appendChild(row);
+    });
+  } catch (error) {
+    container.textContent = errorMessage(error, "Could not load provider applications.");
+  }
 }
 
 async function refreshMe() {
@@ -1782,7 +1821,7 @@ $("#notificationForm")?.addEventListener("change", () => {
   if (notice) notice.textContent = t("notifications.saved");
 });
 
-$("#themeToggle")?.addEventListener("click", () => applyTheme("blue"));
+$("#themeToggle")?.addEventListener("click", () => applyTheme(state.theme === "dark" ? "light" : "dark"));
 $("#themeSelect")?.addEventListener("change", (event) => applyTheme(event.target.value));
 $("#languageToggle")?.addEventListener("click", () => applyLanguage(state.language === "en" ? "ur" : "en"));
 $("#heroLangToggle")?.addEventListener("click", () => applyLanguage(state.language === "en" ? "ur" : "en"));
@@ -2057,26 +2096,16 @@ async function adminApi(path, options = {}) {
   }
 }
 
-function scrollActiveAdminTabIntoView() {
-  const sidebar = document.querySelector(".admin-sidebar");
-  const active = sidebar?.querySelector(".admin-tab.active");
-  if (!sidebar || !active || window.innerWidth >= 900) return;
-  const sr = sidebar.getBoundingClientRect();
-  const ar = active.getBoundingClientRect();
-  if (ar.left < sr.left || ar.right > sr.right) {
-    sidebar.scrollLeft += (ar.left - sr.left) - (sr.width / 2) + (ar.width / 2);
-  }
-}
-
 function setAdminTab(tab) {
   if (!document.getElementById("adminView-" + tab)) tab = "overview";
   $$(".admin-tab").forEach((button) => button.classList.toggle("active", button.dataset.adminTab === tab));
   $$(".admin-panel").forEach((panel) => panel.classList.toggle("active", panel.id === "adminView-" + tab));
+  if ($("#adminMobileTabSelect")) $("#adminMobileTabSelect").value = tab;
   state.adminTab = tab;
   try { sessionStorage.setItem("aa_admin_tab", tab); } catch (e) {}
-  scrollActiveAdminTabIntoView();
   loadAdminTab(tab);
 }
+$("#adminMobileTabSelect")?.addEventListener("change", (e) => setAdminTab(e.target.value));
 
 async function loadAdminTab(tab) {
   if (!state.isAdmin) {
@@ -2091,7 +2120,7 @@ async function loadAdminTab(tab) {
   const loaders = {
     overview: loadAdminOverview, wallet: loadAdminWallet, revenue: loadAdminRevenue,
     transfers: loadAdminTransfers, marketplace: loadAdminMarketplace, bookings: loadAdminBookings,
-    staff: loadAdminStaff, settings: loadAdminSettings
+    providers: loadAdminProviders, staff: loadAdminStaff, settings: loadAdminSettings
   };
   const loader = loaders[tab];
   if (loader) await loader();
@@ -2315,7 +2344,7 @@ async function loadAdminMarketplace() {
 
 let adminProviderFilter = "all";
 async function loadAdminProviders() {
-  const target = $("#adminApplications") || $("#adminProvidersList");
+  const target = $("#adminProvidersList");
   if (!target) return;
   $$("#adminProviderFilters .admin-chip").forEach((chip) => chip.classList.toggle("active", chip.dataset.providerFilter === adminProviderFilter));
   target.innerHTML = `<div class="notice">Loading providers…</div>`;
@@ -2331,7 +2360,7 @@ async function loadAdminProviders() {
       return `<div class="admin-item">
         <div class="admin-item-head">
           <div style="display:flex;align-items:center;gap:10px;min-width:0">
-            ${item.logo ? `<img src="${escapeHtml(item.logo)}" alt="" style="width:44px;height:44px;border-radius:10px;object-fit:cover;background:var(--blue-050);border:1px solid var(--line);flex-shrink:0">` : ""}
+            ${item.logo ? `<img src="${escapeHtml(item.logo)}" alt="" style="width:44px;height:44px;border-radius:10px;object-fit:cover;background:#fff;flex-shrink:0">` : ""}
             <div><strong>${escapeHtml(item.businessName || item.fullName || "Provider")}</strong><div class="muted small">${escapeHtml([item.fullName, item.city, cats].filter(Boolean).join(" · "))}</div></div>
           </div>
           <span class="status ${cls}">${escapeHtml(st)}</span>
@@ -2349,14 +2378,6 @@ async function loadAdminProviders() {
   }
 }
 document.addEventListener("click", async (event) => {
-  const openProv = event.target.closest("[data-open-provider-admin]");
-  if (openProv) {
-    event.preventDefault();
-    if (!state.isAdmin) { showToast("Sirf Admin provider applications review kar sakta hai."); return; }
-    showPage("provider");
-    setTimeout(() => { $("#adminPanel")?.scrollIntoView({ behavior: "smooth", block: "start" }); }, 120);
-    return;
-  }
   const pf = event.target.closest("[data-provider-filter]");
   if (pf) { adminProviderFilter = pf.dataset.providerFilter; loadAdminProviders(); return; }
   const pa = event.target.closest("[data-admin-provider-action]");
@@ -2365,7 +2386,6 @@ document.addEventListener("click", async (event) => {
       await api(`/api/admin/providers/${encodeURIComponent(pa.dataset.adminProviderId)}/review`, { method: "POST", body: { action: pa.dataset.adminProviderAction }, busyButton: pa, busyLabel: "Saving…" });
       state.providers = null;
       showToast(pa.dataset.adminProviderAction === "approve" ? "Mechanic approved and now visible publicly." : "Provider status updated.");
-      await Promise.all([loadProviders(), loadMechanics(), loadPublicMechanics()]);
       await loadAdminProviders();
     } catch (e) { showToast(errorMessage(e, "Could not update provider.")); }
     return;
@@ -3320,7 +3340,7 @@ document.addEventListener("click", async (event) => {
   if (sellerTab) { state.sellerAdsTab = sellerTab.dataset.sellerTab; $$("#page-seller [data-seller-tab]").forEach(b=>b.classList.toggle("active", b===sellerTab)); renderMyAds(); }
 });
 
-applyTheme("blue");
+applyTheme(storageGet("theme", "light"));
 applyLanguage(storageGet("language", "en"));
 loadLocalProfile();
 setMinimumDate();

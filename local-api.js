@@ -136,8 +136,8 @@
     if (!Array.isArray(db.messages)) { db.messages = []; changed = true; }
 
     // If there is zero real collected revenue, any old bank transfer history was settled against demo revenue -> clear it
-    const adRev = collectedAdRevenue(db);
-    const bkRev = collectedBookingRevenue(db);
+    const adRev = db.ads.filter(a => a.paymentStatus === "paid" && !a.isSample).reduce((s, a) => s + Number(a.fee || 0), 0);
+    const bkRev = validBookings.filter(b => b.paymentStatus === "paid").reduce((s, b) => s + Number(b.bookingFee || 0), 0);
     if (!Array.isArray(db.transfers)) { db.transfers = []; changed = true; }
     if (round2(adRev + bkRev) <= 0) {
       if (db.transfers.length) { db.transfers = []; changed = true; }
@@ -148,38 +148,12 @@
     return changed;
   }
 
-  // One-time baseline: existing wallets & settlements start clean at Rs. 0. Only fees actually
-  // paid AFTER this baseline count toward earned revenue / available bank settlement.
-  function applyZeroBaseline(db) {
-    if (!db || typeof db !== "object") return false;
-    if (db.zeroBaselineV11) {
-      if (!db.baselineAt) { db.baselineAt = now(); return true; }
-      return false;
-    }
-    db.zeroBaselineV11 = true;
-    db.baselineAt = now();
-    db.walletTx = [];
-    db.transfers = [];
-    return true;
-  }
-  function isPostBaselinePaid(db, item) {
-    if (!item || item.paymentStatus !== "paid" || item.isSample) return false;
-    const pt = Number(item.paidAt || 0);
-    return pt > 0 && pt >= Number(db.baselineAt || 0);
-  }
-  function collectedAdRevenue(db) {
-    return round2((db.ads || []).filter(a => isPostBaselinePaid(db, a)).reduce((s, a) => s + Number(a.fee || 0), 0));
-  }
-  function collectedBookingRevenue(db) {
-    return round2(realBookingsList(db).filter(b => b.acceptanceStatus !== "declined" && isPostBaselinePaid(db, b)).reduce((s, b) => s + Number(b.bookingFee || 0), 0));
-  }
-
   function load() {
     try {
       const raw = localStorage.getItem(DB_KEY);
       if (raw) {
         const db = JSON.parse(raw);
-        const cleaned = applyZeroBaseline(db) | stripRemovedDemoProviders(db) | cleanFakeDemoPayments(db) | ensureAdminRecord(db);
+        const cleaned = stripRemovedDemoProviders(db) | cleanFakeDemoPayments(db) | ensureAdminRecord(db);
         if (cleaned) {
           try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch (e) {}
         }
@@ -208,8 +182,7 @@
       bookings: [], ads: [], adjustments: [], transfers: [], staffRoles: [
         { email: ADMIN_EMAIL, name: "AutoAidra Admin", role: "Owner / Admin", canFinance: true, isOwner: true, createdAt: t }
       ], staffActivity: [], settings: freshSettings(),
-      rentals: { vehicles: [], packages: [], bookings: [] }, messages: [],
-      zeroBaselineV11: true, baselineAt: t
+      rentals: { vehicles: [], packages: [], bookings: [] }, messages: []
     };
     // demo admin
     db.users.push({ email: ADMIN_EMAIL, name: "AutoAidra Admin", phone: "", accountType: "admin", onboardingComplete: true, passwordHash: "plain:" + ADMIN_PASSWORD, createdAt: t });
@@ -603,7 +576,7 @@
       const fee = Number(b.bookingFee || 0); const bal = walletBalance(db, user.email);
       if (bal < fee) throw err(400,"Insufficient wallet balance.", { code:"INSUFFICIENT_BALANCE", balance:bal, required:fee });
       db.walletTx.push({ id:uid(), email:user.email, description:`Booking fee (${feePayload(db).bookingFeePercent}%) - ${String(b.service||'').slice(0,40)}`, kind:"deduction", amount:fee, status:"completed", createdAt: now(), relatedType:"booking", relatedId:b.id });
-      b.paymentStatus = "paid"; b.paidAt = now(); save(db);
+      b.paymentStatus = "paid"; save(db);
       return { success:true, status:"paid", balance: walletBalance(db,user.email), message:"Booking confirmed. Fee deducted from wallet." };
     }
 
@@ -652,7 +625,7 @@
       if (bal < fee) throw err(400,"Insufficient wallet balance.", { code:"INSUFFICIENT_BALANCE", balance:bal, required:fee });
       db.walletTx.push({ id:uid(), email:user.email, description:`Listing fee - ${String(ad.title||'').slice(0,40)}`, kind:"deduction", amount:fee, status:"completed", createdAt: now(), relatedType:"ad", relatedId:ad.id });
       const duration = Number(settings(db).ad_duration_days || 30);
-      ad.paymentStatus = "paid"; ad.paidAt = now(); ad.reviewStatus = "pending"; ad.expiresAt = now() + duration*86400;
+      ad.paymentStatus = "paid"; ad.reviewStatus = "pending"; ad.expiresAt = now() + duration*86400;
       save(db);
       return { success:true, status:"paid", balance: walletBalance(db,user.email), message:"Payment successful. Your ad was submitted for review." };
     }
@@ -666,7 +639,7 @@
       if (bal < fee) throw err(400,"Insufficient wallet balance.", { code:"INSUFFICIENT_BALANCE", balance:bal, required:fee });
       db.walletTx.push({ id:uid(), email:user.email, description:`Ad rerun fee - ${String(ad.title||'').slice(0,40)}`, kind:"deduction", amount:fee, status:"completed", createdAt: now(), relatedType:"ad", relatedId:ad.id });
       const duration = Number(settings(db).rerun_duration_days || 30);
-      ad.paymentStatus = "paid"; ad.paidAt = now(); ad.reviewStatus = "pending"; ad.expiresAt = now() + duration*86400; ad.rerunPaid = true; ad.rerunOf = ad.id;
+      ad.paymentStatus = "paid"; ad.reviewStatus = "pending"; ad.expiresAt = now() + duration*86400; ad.rerunPaid = true; ad.rerunOf = ad.id;
       save(db);
       return { success:true, status:"paid", balance: walletBalance(db,user.email), fee, message:"Rerun payment successful. Your ad is pending review again." };
     }
@@ -804,8 +777,8 @@
       const rBookings = realBookingsList(db);
       const activeBookings = rBookings.filter(b=>b.acceptanceStatus==='accepted' || b.acceptanceStatus==='completed').length;
       const pendingBookings = rBookings.filter(b=>b.acceptanceStatus==='pending').length;
-      const adRevenue = collectedAdRevenue(db);
-      const bookingRevenue = collectedBookingRevenue(db);
+      const adRevenue = realAds.filter(a=>a.paymentStatus==='paid').reduce((s,a)=>s+Number(a.fee||0),0);
+      const bookingRevenue = rBookings.filter(b=>b.paymentStatus==='paid').reduce((s,b)=>s+Number(b.bookingFee||0),0);
       const totalRevenue = round2(adRevenue + bookingRevenue);
       const pendingAdPayments = realAds.filter(a=>a.paymentStatus!=='paid').reduce((s,a)=>s+Number(a.fee||0),0);
       const pendingBookingPayments = rBookings.filter(b=>b.paymentStatus==='pending' && b.acceptanceStatus==='accepted').reduce((s,b)=>s+Number(b.bookingFee||0),0);
@@ -867,31 +840,30 @@
       const windowSec = ranges[range] ?? ranges.month;
       const cutoff = windowSec===Infinity ? 0 : now()-windowSec;
       const inRange = (ts) => (ts||0) >= cutoff;
-      const ads = (db.ads||[]).filter(a=>isPostBaselinePaid(db, a));
-      const bks = realBookingsList(db).filter(b=>b.acceptanceStatus !== 'declined' && isPostBaselinePaid(db, b));
-      const paidTs = (x) => Number(x.paidAt || x.createdAt || 0);
+      const ads = (db.ads||[]).filter(a=>a.paymentStatus==='paid' && !a.isSample);
+      const bks = realBookingsList(db).filter(b=>b.paymentStatus==='paid' && b.acceptanceStatus !== 'declined');
       const transactions = [];
       let carAds=0, bikeAds=0, partsAds=0, mechanicBookings=0;
       for (const a of ads) {
         const fee=Number(a.fee||0);
-        if (inRange(paidTs(a))) {
+        if (inRange(a.createdAt)) {
           if (a.category==='car') carAds+=fee; else if (a.category==='bike') bikeAds+=fee; else partsAds+=fee;
-          transactions.push({ id:a.id, date:paidTs(a), source:a.category==='car'?'Car Ads':(a.category==='bike'?'Bike Ads':'Parts Ads'), title:a.title, gross:a.listedPrice, rate:feePayload(db).carAdFeeLabel, fee, status:'paid' });
+          transactions.push({ id:a.id, date:a.createdAt, source:a.category==='car'?'Car Ads':(a.category==='bike'?'Bike Ads':'Parts Ads'), title:a.title, gross:a.listedPrice, rate:feePayload(db).carAdFeeLabel, fee, status:'paid' });
         }
       }
-      for (const b of bks) { const fee=Number(b.bookingFee||0); if (inRange(paidTs(b))) mechanicBookings+=fee; if (inRange(paidTs(b))) transactions.push({ id:b.id, date:paidTs(b), source:'Mechanic Bookings', title:b.service, gross:b.amount, rate: feePayload(db).bookingFeeLabel, fee, status:'paid' }); }
+      for (const b of bks) { const fee=Number(b.bookingFee||0); if (inRange(b.createdAt)) mechanicBookings+=fee; if (inRange(b.createdAt)) transactions.push({ id:b.id, date:b.createdAt, source:'Mechanic Bookings', title:b.service, gross:b.amount, rate: feePayload(db).bookingFeeLabel, fee, status:'paid' }); }
       transactions.sort((a,b)=>b.date-a.date);
       const sumSince = (sec) => {
         const c = sec===Infinity?0:now()-sec;
-        return round2(ads.filter(a=>paidTs(a)>=c).reduce((s,a)=>s+Number(a.fee||0),0) + bks.filter(b=>paidTs(b)>=c).reduce((s,b)=>s+Number(b.bookingFee||0),0));
+        return round2(ads.filter(a=>(a.createdAt||0)>=c).reduce((s,a)=>s+Number(a.fee||0),0) + bks.filter(b=>(b.createdAt||0)>=c).reduce((s,b)=>s+Number(b.bookingFee||0),0));
       };
       return { range, totals:{ today:sumSince(86400), week:sumSince(7*86400), month:sumSince(30*86400), all:sumSince(Infinity) }, sources:{ carAds:round2(carAds), bikeAds:round2(bikeAds), partsAds:round2(partsAds), mechanicBookings:round2(mechanicBookings) }, transactions, fees: feePayload(db) };
     }
 
     if (pathname === '/api/admin/transfers' && m === 'GET') {
       const user = requireAdmin(db);
-      const adRevenue = collectedAdRevenue(db);
-      const bookingRevenue = collectedBookingRevenue(db);
+      const adRevenue = (db.ads||[]).filter(a=>a.paymentStatus==='paid' && !a.isSample).reduce((s,a)=>s+Number(a.fee||0),0);
+      const bookingRevenue = realBookingsList(db).filter(b=>b.paymentStatus==='paid' && b.acceptanceStatus !== 'declined').reduce((s,b)=>s+Number(b.bookingFee||0),0);
       const totalEarned = round2(adRevenue + bookingRevenue);
       const settled = round2((db.transfers||[]).filter(t=>t.status==='successful').reduce((s,t)=>s+Number(t.amount||0),0));
       const pendingSettlement = round2((db.transfers||[]).filter(t=>['pending','processing'].includes(t.status)).reduce((s,t)=>s+Number(t.amount||0),0));
@@ -903,8 +875,8 @@
       if ((s.settlement_mode||'manual') !== 'manual') throw err(400,'Manual settlement requests are not enabled for this provider.');
       const account = String(s.bank_account||'').trim(); if (!account) throw err(400,'Link a business bank account in Settings before requesting a transfer.');
       const amount = round2(body.amount); if (!(amount>0)) throw err(400,'Enter a transfer amount greater than zero.');
-      const adRevenue = collectedAdRevenue(db);
-      const bookingRevenue = collectedBookingRevenue(db);
+      const adRevenue = (db.ads||[]).filter(a=>a.paymentStatus==='paid' && !a.isSample).reduce((s2,a)=>s2+Number(a.fee||0),0);
+      const bookingRevenue = realBookingsList(db).filter(b=>b.paymentStatus==='paid' && b.acceptanceStatus !== 'declined').reduce((s2,b)=>s2+Number(b.bookingFee||0),0);
       const totalEarned = round2(adRevenue + bookingRevenue);
       const settled = round2((db.transfers||[]).filter(t=>t.status==='successful').reduce((s2,t)=>s2+Number(t.amount||0),0));
       const pendingSettlement = round2((db.transfers||[]).filter(t=>['pending','processing'].includes(t.status)).reduce((s2,t)=>s2+Number(t.amount||0),0));
